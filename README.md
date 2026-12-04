@@ -23,8 +23,10 @@ Inspect every installed app's **Standby Bucket**, **Android Doze exemption**, **
   - **Will Doze:** Bucket `40–50` (`RARE`, `RESTRICTED`), forced in `doze_patches.txt`, or currently restricted by Frosty
 - **Search, Filter & Sort:**
   - Instant search by app label or package name
+  - Exclusive **User / System** app switcher (never mixed together)
   - Filter chips: `All`, `Protected`, `Partial`, `Normal`, `Will Doze`, `RAM Safe`, `RAM Cleanable`, `Bucket 40–50`
-  - Optional `System` apps toggle
+- **Built-in Standby Buckets Guide:**
+  - Plain-English explanations for Buckets `5` (Exempted) through `50` (Restricted) accessible from the header and inside each app's detail sheet.
 - **One-Tap Actions (Bottom Sheet):**
   - **Protect Overnight (1-Tap):** Adds app to Android Doze whitelist, Frosty `doze_whitelist.txt`, Frosty `ram_clean_whitelist.txt`, removes from `doze_patches.txt`, and sets bucket to `active`.
   - Individual toggles for Android Doze, Frosty Doze, Frosty RAM Cleaner, Frosty Force Doze, and Android Standby Bucket (`10`–`50`).
@@ -52,7 +54,7 @@ This generates `DozeScope-Frosty-Companion-<version>.zip` ready to flash.
 │   ├── inspect.sh          # On-demand ~0.2s inspector returning JSON
 │   └── action.sh           # On-demand toggle helper (strict pkg validation)
 ├── webroot/
-│   └── index.html          # Single-file MIUIX-styled WebUI (zero external deps)
+│   └── index.html          # Single-file Material Design WebUI (zero external deps)
 ├── build.sh                # Local ZIP packager
 └── .github/workflows/
     └── release.yml         # Automated ZIP build & GitHub Release on v* tags

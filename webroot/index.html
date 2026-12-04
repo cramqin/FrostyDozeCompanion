@@ -358,26 +358,94 @@
     }
     .clear-btn.show { display: inline-block; }
 
-    .sys-toggle {
+    .scope-switch {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 40px;
-      padding: 0 12px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
       background: var(--surface);
-      color: var(--text-2);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 3px;
+      height: 40px;
+      flex-shrink: 0;
     }
 
-    .sys-toggle.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
+    .scope-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 11px;
+      height: 32px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .scope-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .bucket-explain {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.45;
+    }
+
+    .section-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 2px 8px;
+    }
+    .section-head-row .section-label {
+      margin: 0;
+    }
+    .link-btn {
+      background: none;
+      border: none;
       color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .guide-item {
+      background: var(--surface-2);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+
+    .guide-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .guide-item-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .guide-item-desc {
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.45;
     }
 
     .chips {
@@ -775,6 +843,13 @@
         </div>
       </div>
       <div class="header-actions">
+        <button class="icon-btn" id="guideBtn" title="Standby Buckets Guide" aria-label="Standby Buckets Guide">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
         <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"></circle>
@@ -855,7 +930,10 @@
           <input id="searchInput" type="search" placeholder="Search app or package…" autocomplete="off" />
           <button class="clear-btn" id="clearSearch" aria-label="Clear">×</button>
         </div>
-        <button class="sys-toggle" id="sysToggle">System</button>
+        <div class="scope-switch" id="scopeSwitch" role="tablist" aria-label="App scope">
+          <button class="scope-btn active" data-scope="user" role="tab" aria-selected="true">User</button>
+          <button class="scope-btn" data-scope="system" role="tab" aria-selected="false">System</button>
+        </div>
       </div>
       <div class="chips" id="filterChips">
         <button class="chip active" data-filter="all">All</button>
@@ -959,13 +1037,73 @@
       </div>
     </div>
 
-    <div class="section-label">Android Standby Bucket</div>
+    <div class="section-head-row">
+      <div class="section-label">Android Standby Bucket</div>
+      <button class="link-btn" id="sheetGuideBtn">What are buckets?</button>
+    </div>
     <div class="bucket-grid" id="bucketGrid">
       <button class="bucket-btn" data-bucket="active" data-val="10">10<span>Active</span></button>
       <button class="bucket-btn" data-bucket="working_set" data-val="20">20<span>Working</span></button>
       <button class="bucket-btn" data-bucket="frequent" data-val="30">30<span>Frequent</span></button>
       <button class="bucket-btn" data-bucket="rare" data-val="40">40<span>Rare</span></button>
       <button class="bucket-btn" data-bucket="restricted" data-val="50">50<span>Restricted</span></button>
+    </div>
+    <div class="bucket-explain" id="bucketExplain"></div>
+  </div>
+
+  <!-- Standby Buckets Guide Sheet -->
+  <div class="sheet" id="guideSheet" role="dialog" aria-modal="true" aria-label="Standby Buckets Guide">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head" style="justify-content:space-between">
+      <div>
+        <h2 class="sheet-title">Standby Buckets Guide</h2>
+        <div class="sheet-pkg">How Android &amp; Frosty decide when apps sleep</div>
+      </div>
+      <button class="link-btn" id="closeGuideBtn" style="font-size:14px">Done</button>
+    </div>
+    <div class="guide-list">
+      <div class="guide-item">
+        <div class="guide-item-head">
+          <span class="guide-item-title">Bucket 5 — Exempted</span>
+          <span class="pill pill-green">Never Dozed</span>
+        </div>
+        <div class="guide-item-desc">Battery optimization is disabled for this app. Background jobs, alarms, and network stay active even overnight during Deep Doze.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-item-head">
+          <span class="guide-item-title">Bucket 10 — Active</span>
+          <span class="pill pill-blue">No Limits Now</span>
+        </div>
+        <div class="guide-item-desc">Currently open or used very recently. No background limits right now, though Android may demote it later if idle.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-item-head">
+          <span class="guide-item-title">Bucket 20 — Working Set</span>
+          <span class="pill pill-blue">Light Limits</span>
+        </div>
+        <div class="guide-item-desc">Used almost daily. Background jobs and alarms can be slightly deferred (up to ~2 hours) when screen is off.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-item-head">
+          <span class="guide-item-title">Bucket 30 — Frequent</span>
+          <span class="pill pill-amber">Moderate Limits</span>
+        </div>
+        <div class="guide-item-desc">Used every few days. Stronger deferral on background jobs and alarms; FCM high-priority pushes are capped.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-item-head">
+          <span class="guide-item-title">Bucket 40 — Rare</span>
+          <span class="pill pill-red">Will Doze</span>
+        </div>
+        <div class="guide-item-desc">Rarely opened, or placed here by Frosty Deep Doze. Strict limits on background jobs, alarms, and network while screen is off.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-item-head">
+          <span class="guide-item-title">Bucket 50 — Restricted</span>
+          <span class="pill pill-red">Heavy Sleep</span>
+        </div>
+        <div class="guide-item-desc">Highest battery restriction. Almost no background jobs or alarms run until you open the app yourself.</div>
+      </div>
     </div>
   </div>
 
@@ -978,7 +1116,7 @@
 
       let state = {
         demo: false,
-        includeSystem: false,
+        scope: 'user',
         filter: 'all',
         sort: 'verdict',
         query: '',
@@ -987,6 +1125,7 @@
         apps: [],
         labels: {},
         selectedPkg: null,
+        guideOpen: false,
         busy: false
       };
 
@@ -1081,6 +1220,18 @@
           case 40: return 'Rare';
           case 50: return 'Restricted';
           default: return 'Unknown';
+        }
+      }
+
+      function bucketDesc(b) {
+        switch (b) {
+          case 5: return 'Bucket 5 (Exempted): Battery optimization is off — background tasks, alarms, and network run freely even during Deep Doze.';
+          case 10: return 'Bucket 10 (Active): Recently used — no background limits right now, though Android may move it to a higher bucket when idle.';
+          case 20: return 'Bucket 20 (Working Set): Used regularly — background jobs and alarms may be slightly deferred while screen is off.';
+          case 30: return 'Bucket 30 (Frequent): Used every few days — stronger deferral on background jobs, alarms, and push frequency.';
+          case 40: return 'Bucket 40 (Rare): Rarely used or restricted by Frosty — strict limits on background jobs, alarms, and network while screen is off.';
+          case 50: return 'Bucket 50 (Restricted): Strictest sleep — almost no background jobs or alarms run until you open the app.';
+          default: return 'Standby bucket not reported by Android for this package.';
         }
       }
 
@@ -1203,6 +1354,22 @@
       }
 
       function getMockData() {
+        var userApps = [
+          { p: 'idm.internet.download.manager.plus', s: 0, b: 5, aw: 1, fd: 1, fr: 1, fp: 0, dr: 0 },
+          { p: 'dev.nxnative.android.peanuts', s: 0, b: 10, aw: 1, fd: 1, fr: 1, fp: 0, dr: 0 },
+          { p: 'org.swiftapps.swiftbackup', s: 0, b: 5, aw: 1, fd: 0, fr: 0, fp: 0, dr: 0 },
+          { p: 'dk.tacit.android.foldersync.full', s: 0, b: 5, aw: 1, fd: 0, fr: 0, fp: 0, dr: 0 },
+          { p: 'com.google.android.youtube', s: 0, b: 20, aw: 0, fd: 0, fr: 0, fp: 0, dr: 0 },
+          { p: 'com.reddit.frontpage', s: 0, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 },
+          { p: 'com.canva.editor', s: 0, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 },
+          { p: 'com.openai.chatgpt', s: 0, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 }
+        ];
+        var sysApps = [
+          { p: 'com.google.android.gms', s: 1, b: 5, aw: 2, fd: 1, fr: 0, fp: 0, dr: 0 },
+          { p: 'com.android.vending', s: 1, b: 10, aw: 3, fd: 0, fr: 0, fp: 0, dr: 0 },
+          { p: 'com.miui.powerkeeper', s: 1, b: 5, aw: 2, fd: 1, fr: 0, fp: 0, dr: 0 },
+          { p: 'com.miui.screenrecorder', s: 1, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 }
+        ];
         return {
           device: { model: 'Demo Device', android: '17', deepState: 'IDLE', lightState: 'OVERRIDE' },
           frosty: {
@@ -1213,16 +1380,7 @@
             ramCleanStatus: { running: false, apps: 0, freed: 355 },
             restrictedCount: 4
           },
-          apps: [
-            { p: 'idm.internet.download.manager.plus', s: 0, b: 5, aw: 1, fd: 1, fr: 1, fp: 0, dr: 0 },
-            { p: 'dev.nxnative.android.peanuts', s: 0, b: 10, aw: 1, fd: 1, fr: 1, fp: 0, dr: 0 },
-            { p: 'org.swiftapps.swiftbackup', s: 0, b: 5, aw: 1, fd: 0, fr: 0, fp: 0, dr: 0 },
-            { p: 'dk.tacit.android.foldersync.full', s: 0, b: 5, aw: 1, fd: 0, fr: 0, fp: 0, dr: 0 },
-            { p: 'com.google.android.youtube', s: 0, b: 20, aw: 0, fd: 0, fr: 0, fp: 0, dr: 0 },
-            { p: 'com.reddit.frontpage', s: 0, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 },
-            { p: 'com.canva.editor', s: 0, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 },
-            { p: 'com.openai.chatgpt', s: 0, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 }
-          ]
+          apps: state.scope === 'system' ? sysApps : userApps
         };
       }
 
@@ -1239,7 +1397,7 @@
           return;
         }
 
-        var flag = state.includeSystem ? ' --include-system' : '';
+        var flag = ' --scope ' + (state.scope === 'system' ? 'system' : 'user');
         var res = await runCommand('sh ' + MOD_DIR + '/scripts/inspect.sh' + flag, 20000);
         btn.classList.remove('spinning');
 
@@ -1439,6 +1597,8 @@
       function openSheet(pkg) {
         var app = state.apps.find(function (a) { return a.p === pkg; });
         if (!app) return;
+        state.guideOpen = false;
+        document.getElementById('guideSheet').classList.remove('open');
         state.selectedPkg = pkg;
         renderSheet(app);
         document.getElementById('backdrop').classList.add('open');
@@ -1447,8 +1607,18 @@
 
       function closeSheet() {
         state.selectedPkg = null;
+        state.guideOpen = false;
         document.getElementById('backdrop').classList.remove('open');
         document.getElementById('sheet').classList.remove('open');
+        document.getElementById('guideSheet').classList.remove('open');
+      }
+
+      function openGuide() {
+        state.selectedPkg = null;
+        state.guideOpen = true;
+        document.getElementById('sheet').classList.remove('open');
+        document.getElementById('backdrop').classList.add('open');
+        document.getElementById('guideSheet').classList.add('open');
       }
 
       function renderSheet(app) {
@@ -1500,6 +1670,7 @@
         document.querySelectorAll('#bucketGrid .bucket-btn').forEach(function (btn) {
           btn.classList.toggle('active', Number(btn.dataset.val) === app.b);
         });
+        document.getElementById('bucketExplain').textContent = bucketDesc(app.b);
       }
 
       async function runAction(action, pkg, val) {
@@ -1605,9 +1776,22 @@
         renderList();
       });
 
-      document.getElementById('sysToggle').addEventListener('click', function () {
-        state.includeSystem = !state.includeSystem;
-        this.classList.toggle('active', state.includeSystem);
+      document.getElementById('guideBtn').addEventListener('click', openGuide);
+      document.getElementById('sheetGuideBtn').addEventListener('click', openGuide);
+      document.getElementById('closeGuideBtn').addEventListener('click', closeSheet);
+
+      document.getElementById('scopeSwitch').addEventListener('click', function (e) {
+        var btn = e.target.closest('.scope-btn');
+        if (!btn) return;
+        var nextScope = btn.dataset.scope;
+        if (nextScope === state.scope) return;
+        state.scope = nextScope;
+        document.querySelectorAll('#scopeSwitch .scope-btn').forEach(function (b) {
+          var active = b.dataset.scope === nextScope;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.getElementById('appList').innerHTML = '<div class="empty">Loading ' + (nextScope === 'system' ? 'system' : 'user') + ' apps…</div>';
         loadData();
       });
 

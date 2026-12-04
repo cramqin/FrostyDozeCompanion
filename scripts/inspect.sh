@@ -1,12 +1,19 @@
 #!/system/bin/sh
 # DozeScope — On-demand inspector (zero background daemon)
-# Usage: sh inspect.sh [--include-system]
+# Usage: sh inspect.sh [--scope user|system]
 
-INCLUDE_SYS=0
-for arg in "$@"; do
-    case "$arg" in
-        --include-system) INCLUDE_SYS=1 ;;
+SCOPE="user"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --scope)
+            shift
+            [ "$1" = "system" ] && SCOPE="system" || SCOPE="user"
+            ;;
+        --system)
+            SCOPE="system"
+            ;;
     esac
+    shift
 done
 
 FROSTY_DIR="/data/adb/modules/Frosty"
@@ -70,11 +77,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Collect bulk data in parallel-friendly single invocations (~0.1s total)
-pm list packages -3 2>/dev/null | sed 's/^package://' | tr -d '\r' > "$WORK/user.txt"
-if [ "$INCLUDE_SYS" -eq 1 ]; then
+# Collect bulk data in single fast invocations (~0.1-0.2s total)
+if [ "$SCOPE" = "system" ]; then
+    : > "$WORK/user.txt"
     pm list packages -s 2>/dev/null | sed 's/^package://' | tr -d '\r' > "$WORK/sys.txt"
 else
+    pm list packages -3 2>/dev/null | sed 's/^package://' | tr -d '\r' > "$WORK/user.txt"
     : > "$WORK/sys.txt"
 fi
 
