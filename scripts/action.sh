@@ -93,6 +93,13 @@ apply_one() {
         bucket)
             case "$val" in
                 active|working_set|frequent|rare|restricted)
+                    case "$val" in
+                        frequent|rare|restricted)
+                            # An Android doze exemption pins the app to bucket 5, so drop it
+                            dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+                            [ -d "$FROSTY_CFG" ] && list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                            ;;
+                    esac
                     am set-standby-bucket "$pkg" "$val" >/dev/null 2>&1
                     ;;
                 *)

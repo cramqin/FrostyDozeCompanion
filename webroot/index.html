@@ -1119,7 +1119,7 @@
         <button class="chip" data-filter="will_doze">Will Doze</button>
         <button class="chip" data-filter="ram_safe">RAM Safe</button>
         <button class="chip" data-filter="ram_cleanable">RAM Cleanable</button>
-        <button class="chip" data-filter="bucket_high">Bucket 40–50</button>
+        <button class="chip" data-filter="bucket_high">Bucket 40+</button>
       </div>
     </div>
 
@@ -1154,7 +1154,7 @@
       <button class="batch-btn " data-sub="preset" data-val="keepalive">Keep Alive</button>
       <button class="batch-btn b-red" data-sub="preset" data-val="maxsave">Max Saver</button>
       <button class="batch-btn " data-sub="preset" data-val="default">Reset</button>
-      <button class="batch-btn b-red" data-sub="bucket" data-val="restricted">Bucket 50 (Restricted)</button>
+      <button class="batch-btn b-red" data-sub="bucket" data-val="restricted">Bucket 45 (Restricted)</button>
       <button class="batch-btn b-amber" data-sub="bucket" data-val="rare">Bucket 40 (Rare)</button>
       <button class="batch-btn b-blue" data-sub="bucket" data-val="active">Bucket 10 (Active)</button>
       <button class="batch-btn b-green" data-frosty="1" data-sub="frosty_doze" data-val="on">+ Frosty Doze WL</button>
@@ -1247,7 +1247,7 @@
       <button class="bucket-btn" data-bucket="working_set" data-val="20">20<span>Working</span></button>
       <button class="bucket-btn" data-bucket="frequent" data-val="30">30<span>Frequent</span></button>
       <button class="bucket-btn" data-bucket="rare" data-val="40">40<span>Rare</span></button>
-      <button class="bucket-btn" data-bucket="restricted" data-val="50">50<span>Restricted</span></button>
+      <button class="bucket-btn" data-bucket="restricted" data-val="45">45<span>Restricted</span></button>
     </div>
     <div class="bucket-explain" id="bucketExplain"></div>
   </div>
@@ -1300,7 +1300,7 @@
       </div>
       <div class="guide-item">
         <div class="guide-item-head">
-          <span class="guide-item-title">Bucket 50 — Restricted</span>
+          <span class="guide-item-title">Bucket 45 — Restricted</span>
           <span class="pill pill-red">Heavy Sleep</span>
         </div>
         <div class="guide-item-desc">Highest battery restriction. Almost no background jobs or alarms run until you open the app yourself.</div>
@@ -1445,7 +1445,8 @@
           case 20: return 'Working Set';
           case 30: return 'Frequent';
           case 40: return 'Rare';
-          case 50: return 'Restricted';
+          case 45: return 'Restricted';
+          case 50: return 'Never';
           default: return 'Unknown';
         }
       }
@@ -1458,7 +1459,7 @@
         { id: 'default', label: 'Reset to Default', desc: 'Remove all overrides', cls: '' }
       ];
       function presetVals(id) {
-        var t = { overnight: [1, 1, 1, 0, 5], notify: [1, 1, 0, 0, 10], keepalive: [0, 0, 1, 0, 20], maxsave: [0, 0, 0, 1, 50], 'default': [0, 0, 0, 0, 20] };
+        var t = { overnight: [1, 1, 1, 0, 5], notify: [1, 1, 0, 0, 10], keepalive: [0, 0, 1, 0, 20], maxsave: [0, 0, 0, 1, 45], 'default': [0, 0, 0, 0, 20] };
         return t[id];
       }
       function applyPresetDemo(app, id) {
@@ -1492,7 +1493,8 @@
           case 20: return 'Bucket 20 (Working Set): Used regularly — background jobs and alarms may be slightly deferred while screen is off.';
           case 30: return 'Bucket 30 (Frequent): Used every few days — stronger deferral on background jobs, alarms, and push frequency.';
           case 40: return 'Bucket 40 (Rare): Rarely used or restricted by Frosty — strict limits on background jobs, alarms, and network while screen is off.';
-          case 50: return 'Bucket 50 (Restricted): Strictest sleep — almost no background jobs or alarms run until you open the app.';
+          case 45: return 'Bucket 45 (Restricted): Strictest sleep — almost no background jobs or alarms run until you open the app.';
+          case 50: return 'Bucket 50 (Never): App is blocked from running in the background entirely.';
           default: return 'Standby bucket not reported by Android for this package.';
         }
       }
@@ -1926,7 +1928,7 @@
         updateBatchBar();
 
         if (state.demo) {
-          var bMap = { active: 10, working_set: 20, frequent: 30, rare: 40, restricted: 50 };
+          var bMap = { active: 10, working_set: 20, frequent: 30, rare: 40, restricted: 45 };
           pkgs.forEach(function (pkg) {
             var app = state.apps.find(function (a) { return a.p === pkg; });
             if (!app) return;
@@ -2131,7 +2133,7 @@
           if (action === 'frosty_ram') app.fr = val === 'on' ? 1 : 0;
           if (action === 'frosty_patch') { app.fp = val === 'on' ? 1 : 0; if (val === 'on') { app.fd = 0; app.aw = 0; } }
           if (action === 'bucket') {
-            var map = { active: 10, working_set: 20, frequent: 30, rare: 40, restricted: 50 };
+            var map = { active: 10, working_set: 20, frequent: 30, rare: 40, restricted: 45 };
             app.b = map[val] || app.b;
           }
           if (action === 'protect_all') applyPresetDemo(app, 'overnight');
