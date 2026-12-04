@@ -1225,16 +1225,6 @@
           <span class="slider"></span>
         </label>
       </div>
-      <div class="toggle-row" id="rowBgRestrict">
-        <div class="toggle-info">
-          <div class="toggle-title">Force Restrict Background</div>
-          <div class="toggle-desc">Blocks background activity (Android "Restricted" battery mode). Reliable, persists until you turn it off. Notifications may be delayed.</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="tgBgRestrict" />
-          <span class="slider"></span>
-        </label>
-      </div>
       <div class="toggle-row" id="rowFrostyPatch">
         <div class="toggle-info">
           <div class="toggle-title">Frosty Force Doze Patch</div>
@@ -1464,22 +1454,24 @@
         { id: 'overnight', label: 'Protect Overnight', desc: 'Full protection: exempt + never killed', cls: 'b-green' },
         { id: 'notify', label: 'Notifications Only', desc: 'Pushes arrive, RAM may be freed', cls: '' },
         { id: 'keepalive', label: 'Keep Alive', desc: 'Stays in RAM, doze rules apply', cls: '' },
-        { id: 'maxsave', label: 'Max Battery Saver', desc: 'Doze-patched + Restricted bucket', cls: 'b-red' },
+        { id: 'maxsave', label: 'Max Battery Saver', desc: 'Doze-patched + background blocked', cls: 'b-red' },
+        { id: 'restrict', label: 'Force Restrict', desc: 'Blocks background activity (app still opens)', cls: 'b-red' },
         { id: 'default', label: 'Reset to Default', desc: 'Remove all overrides', cls: '' }
       ];
       function presetVals(id) {
-        var t = { overnight: [1, 1, 1, 0, 5], notify: [1, 1, 0, 0, 10], keepalive: [0, 0, 1, 0, 20], maxsave: [0, 0, 0, 1, 45], 'default': [0, 0, 0, 0, 20] };
+        var t = { overnight: [1, 1, 1, 0, 5, 0], notify: [1, 1, 0, 0, 10, 0], keepalive: [0, 0, 1, 0, 20, 0], maxsave: [0, 0, 0, 1, 45, 1], restrict: [0, 0, 0, 0, 40, 1], 'default': [0, 0, 0, 0, 20, 0] };
         return t[id];
       }
       function applyPresetDemo(app, id) {
         var v = presetVals(id); if (!v) return;
-        app.aw = v[0]; app.fd = v[1]; app.fr = v[2]; app.fp = v[3]; app.b = v[4]; app.br = id === 'maxsave' ? 1 : 0;
+        app.aw = v[0]; app.fd = v[1]; app.fr = v[2]; app.fp = v[3]; app.b = v[4]; app.br = v[5];
       }
       function presetMatches(app, id) {
         var v = presetVals(id), inst = state.frosty && state.frosty.installed;
         if (isAndroidExempt(app) !== !!v[0]) return false;
+        if ((app.br ? 1 : 0) !== v[5]) return false;
         if (!inst) return true;
-        return (app.fd ? 1 : 0) === v[1] && (app.fr ? 1 : 0) === v[2] && (app.fp ? 1 : 0) === v[3];
+        return (app.fd ? 1 : 0) === v[1] && (app.fr ? 1 : 0) === v[2] && (app.fp ? 1 : 0) === v[3] && (app.br ? 1 : 0) === v[5];
       }
       function renderPresetGrid(app) {
         var g = document.getElementById('presetGrid'); if (!g) return;
@@ -2119,7 +2111,6 @@
         document.getElementById('tgFrostyDoze').checked = app.fd === 1;
         document.getElementById('tgFrostyRam').checked = app.fr === 1;
         document.getElementById('tgFrostyPatch').checked = app.fp === 1;
-        document.getElementById('tgBgRestrict').checked = app.br === 1;
 
         renderPresetGrid(app);
 
@@ -2356,9 +2347,6 @@
       });
       document.getElementById('tgFrostyRam').addEventListener('change', function () {
         if (state.selectedPkg) runAction('frosty_ram', state.selectedPkg, this.checked ? 'on' : 'off');
-      });
-      document.getElementById('tgBgRestrict').addEventListener('change', function () {
-        if (state.selectedPkg) runAction('bg_restrict', state.selectedPkg, this.checked ? 'on' : 'off');
       });
       document.getElementById('tgFrostyPatch').addEventListener('change', function () {
         if (state.selectedPkg) runAction('frosty_patch', state.selectedPkg, this.checked ? 'on' : 'off');
