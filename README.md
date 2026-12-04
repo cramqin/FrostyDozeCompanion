@@ -29,8 +29,11 @@ Inspect every installed app's **Standby Bucket**, **Android Doze exemption**, **
   - Plain-English explanations for Buckets `5` (Exempted) through `50` (Restricted) accessible from the header and inside each app's detail sheet.
 - **Zero-Battery Doze History Timeline:**
   - Reads Android's built-in `dumpsys deviceidle` `Idling history` on-demand (0% background battery) to show Deep/Light Doze transitions, maintenance windows, relative times, and wake reasons.
-- **One-Tap Actions (Bottom Sheet):**
-  - **Protect Overnight (1-Tap):** Adds app to Android Doze whitelist, Frosty `doze_whitelist.txt`, Frosty `ram_clean_whitelist.txt`, removes from `doze_patches.txt`, and sets bucket to `active`.
+- **One-Tap & Multi-Select Batch Actions:**
+  - **Multi-Select Mode:** Tap **Select** (or long-press any app card) to select multiple apps and batch-apply any **Preset**, **Bucket 50 (Restricted)**, **Bucket 40 (Rare)**, **Bucket 10 (Active)**, **Frosty Doze WL**, or **RAM Safe** in one shot.
+  - **Quick Presets (single & multi-select):** *Protect Overnight*, *Notifications Only* (pushes arrive, RAM may be freed), *Keep Alive* (stays in RAM, no Android exemption), *Max Battery Saver* (doze-patched + Restricted bucket), *Reset to Default*. The active preset is highlighted.
+  - **Live Doze History:** auto-refreshes every 5s only while the history sheet is open — zero cost when closed.
+  - **Protect Overnight preset:** Adds app to Android Doze whitelist, Frosty `doze_whitelist.txt`, Frosty `ram_clean_whitelist.txt`, removes from `doze_patches.txt`, and sets bucket to `active`.
   - Individual toggles for Android Doze, Frosty Doze, Frosty RAM Cleaner, Frosty Force Doze, and Android Standby Bucket (`10`–`50`).
 
 ## Installation

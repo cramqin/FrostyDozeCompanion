@@ -7,19 +7,18 @@
 #   sh action.sh frosty_patch <pkg> <on|off>
 #   sh action.sh bucket       <pkg> <active|working_set|frequent|rare|restricted>
 #   sh action.sh protect_all  <pkg>
+#   sh action.sh preset       <pkg> <overnight|notify|keepalive|maxsave|default>
+#   sh action.sh batch <subaction> <val_or_dash> <pkg1> [pkg2 ...]
 
 ACTION="$1"
-PKG="$2"
-VAL="$3"
 FROSTY_CFG="/data/adb/modules/Frosty/config"
 
-# Strict package name validation (prevents shell injection)
-case "$PKG" in
-    ""|*[!a-zA-Z0-9._]*)
-        echo '{"ok":false,"error":"invalid_package"}'
-        exit 1
-        ;;
-esac
+validate_pkg() {
+    case "$1" in
+        ""|*[!a-zA-Z0-9._]*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
 
 list_add() {
     file="$1"
@@ -27,7 +26,6 @@ list_add() {
     mkdir -p "$(dirname "$file")" 2>/dev/null
     [ -f "$file" ] || : > "$file"
     if ! grep -Fxq "$pkg" "$file" 2>/dev/null; then
-        # Ensure file ends with newline before appending
         if [ -s "$file" ]; then
             last_char=$(tail -c 1 "$file" 2>/dev/null | wc -l)
             [ "$last_char" -eq 0 ] && printf '\n' >> "$file"
@@ -45,77 +43,170 @@ list_remove() {
     mv "$tmp" "$file"
 }
 
-case "$ACTION" in
-    android_doze)
-        if [ "$VAL" = "on" ]; then
-            dumpsys deviceidle whitelist "+$PKG" >/dev/null 2>&1
-        elif [ "$VAL" = "off" ]; then
-            dumpsys deviceidle whitelist "-$PKG" >/dev/null 2>&1
-        else
-            echo '{"ok":false,"error":"invalid_value"}'
+apply_one() {
+    act="$1"
+    pkg="$2"
+    val="$3"
+    case "$act" in
+        android_doze)
+            if [ "$val" = "on" ]; then
+                dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1
+            elif [ "$val" = "off" ]; then
+                dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+            else
+                return 2
+            fi
+            ;;
+        frosty_doze)
+            [ -d "$FROSTY_CFG" ] || return 3
+            if [ "$val" = "on" ]; then
+                list_add "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
+            elif [ "$val" = "off" ]; then
+                list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+            else
+                return 2
+            fi
+            ;;
+        frosty_ram)
+            [ -d "$FROSTY_CFG" ] || return 3
+            if [ "$val" = "on" ]; then
+                list_add "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
+            elif [ "$val" = "off" ]; then
+                list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
+            else
+                return 2
+            fi
+            ;;
+        frosty_patch)
+            [ -d "$FROSTY_CFG" ] || return 3
+            if [ "$val" = "on" ]; then
+                list_add "$FROSTY_CFG/doze_patches.txt" "$pkg"
+                list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+            elif [ "$val" = "off" ]; then
+                list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
+            else
+                return 2
+            fi
+            ;;
+        bucket)
+            case "$val" in
+                active|working_set|frequent|rare|restricted)
+                    am set-standby-bucket "$pkg" "$val" >/dev/null 2>&1
+                    ;;
+                *)
+                    return 4
+                    ;;
+            esac
+            ;;
+        protect_all)
+            apply_one preset "$pkg" overnight
+            ;;
+        preset)
+            # Frosty-specific steps are skipped when Frosty is not installed
+            case "$val" in
+                overnight)
+                    # Full protection: runs freely while screen is off
+                    dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1
+                    am set-standby-bucket "$pkg" active >/dev/null 2>&1
+                    if [ -d "$FROSTY_CFG" ]; then
+                        list_add "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                        list_add "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
+                    fi
+                    ;;
+                notify)
+                    # Gets pushes/jobs on time but can still be RAM-cleaned
+                    dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1
+                    am set-standby-bucket "$pkg" active >/dev/null 2>&1
+                    if [ -d "$FROSTY_CFG" ]; then
+                        list_add "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
+                    fi
+                    ;;
+                keepalive)
+                    # Never force-stopped, but still subject to normal Doze
+                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+                    if [ -d "$FROSTY_CFG" ]; then
+                        list_add "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
+                    fi
+                    am set-standby-bucket "$pkg" working_set >/dev/null 2>&1
+                    ;;
+                maxsave)
+                    # Maximum battery saving: no exemptions, strictest bucket
+                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+                    if [ -d "$FROSTY_CFG" ]; then
+                        list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
+                        list_add "$FROSTY_CFG/doze_patches.txt" "$pkg"
+                    fi
+                    am set-standby-bucket "$pkg" restricted >/dev/null 2>&1
+                    ;;
+                default)
+                    # Remove all custom protections; let Android decide
+                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+                    if [ -d "$FROSTY_CFG" ]; then
+                        list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
+                    fi
+                    am set-standby-bucket "$pkg" working_set >/dev/null 2>&1
+                    ;;
+                *)
+                    return 4
+                    ;;
+            esac
+            ;;
+        *)
+            return 5
+            ;;
+    esac
+    return 0
+}
+
+# Batch mode: sh action.sh batch <subaction> <val_or_dash> <pkg1> [pkg2 ...]
+if [ "$ACTION" = "batch" ]; then
+    SUB="$2"
+    VAL="$3"
+    shift 3 2>/dev/null || { echo '{"ok":false,"error":"missing_args"}'; exit 1; }
+    COUNT=0
+    for p in "$@"; do
+        validate_pkg "$p" || continue
+        apply_one "$SUB" "$p" "$VAL"
+        rc=$?
+        if [ "$rc" -eq 3 ]; then
+            echo '{"ok":false,"error":"frosty_not_installed"}'
+            exit 1
+        elif [ "$rc" -ne 0 ]; then
+            echo '{"ok":false,"error":"invalid_batch_action"}'
             exit 1
         fi
-        ;;
-    frosty_doze)
-        [ -d "$FROSTY_CFG" ] || { echo '{"ok":false,"error":"frosty_not_installed"}'; exit 1; }
-        if [ "$VAL" = "on" ]; then
-            list_add "$FROSTY_CFG/doze_whitelist.txt" "$PKG"
-            list_remove "$FROSTY_CFG/doze_patches.txt" "$PKG"
-        elif [ "$VAL" = "off" ]; then
-            list_remove "$FROSTY_CFG/doze_whitelist.txt" "$PKG"
-        else
-            echo '{"ok":false,"error":"invalid_value"}'
-            exit 1
-        fi
-        ;;
-    frosty_ram)
-        [ -d "$FROSTY_CFG" ] || { echo '{"ok":false,"error":"frosty_not_installed"}'; exit 1; }
-        if [ "$VAL" = "on" ]; then
-            list_add "$FROSTY_CFG/ram_clean_whitelist.txt" "$PKG"
-        elif [ "$VAL" = "off" ]; then
-            list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$PKG"
-        else
-            echo '{"ok":false,"error":"invalid_value"}'
-            exit 1
-        fi
-        ;;
-    frosty_patch)
-        [ -d "$FROSTY_CFG" ] || { echo '{"ok":false,"error":"frosty_not_installed"}'; exit 1; }
-        if [ "$VAL" = "on" ]; then
-            list_add "$FROSTY_CFG/doze_patches.txt" "$PKG"
-            list_remove "$FROSTY_CFG/doze_whitelist.txt" "$PKG"
-            dumpsys deviceidle whitelist "-$PKG" >/dev/null 2>&1
-        elif [ "$VAL" = "off" ]; then
-            list_remove "$FROSTY_CFG/doze_patches.txt" "$PKG"
-        else
-            echo '{"ok":false,"error":"invalid_value"}'
-            exit 1
-        fi
-        ;;
-    bucket)
-        case "$VAL" in
-            active|working_set|frequent|rare|restricted)
-                am set-standby-bucket "$PKG" "$VAL" >/dev/null 2>&1
-                ;;
-            *)
-                echo '{"ok":false,"error":"invalid_bucket"}'
-                exit 1
-                ;;
-        esac
-        ;;
-    protect_all)
-        dumpsys deviceidle whitelist "+$PKG" >/dev/null 2>&1
-        am set-standby-bucket "$PKG" active >/dev/null 2>&1
-        if [ -d "$FROSTY_CFG" ]; then
-            list_add "$FROSTY_CFG/doze_whitelist.txt" "$PKG"
-            list_add "$FROSTY_CFG/ram_clean_whitelist.txt" "$PKG"
-            list_remove "$FROSTY_CFG/doze_patches.txt" "$PKG"
-        fi
-        ;;
-    *)
-        echo '{"ok":false,"error":"unknown_action"}'
-        exit 1
-        ;;
+        COUNT=$((COUNT + 1))
+    done
+    printf '{"ok":true,"count":%d}\n' "$COUNT"
+    exit 0
+fi
+
+# Single-app mode
+PKG="$2"
+VAL="$3"
+if ! validate_pkg "$PKG"; then
+    echo '{"ok":false,"error":"invalid_package"}'
+    exit 1
+fi
+
+apply_one "$ACTION" "$PKG" "$VAL"
+RC=$?
+case "$RC" in
+    0) ;;
+    2) echo '{"ok":false,"error":"invalid_value"}'; exit 1 ;;
+    3) echo '{"ok":false,"error":"frosty_not_installed"}'; exit 1 ;;
+    4) echo '{"ok":false,"error":"invalid_bucket"}'; exit 1 ;;
+    *) echo '{"ok":false,"error":"unknown_action"}'; exit 1 ;;
 esac
 
 # Return fresh single-app state

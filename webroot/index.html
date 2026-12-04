@@ -555,6 +555,29 @@
       cursor: pointer;
     }
 
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .meta-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .meta-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .meta-btn.hidden { display: none; }
+
     /* App List */
     .app-list {
       display: flex;
@@ -564,17 +587,98 @@
 
     .app-card {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
       border-radius: 16px;
       padding: 12px;
       display: flex;
       align-items: flex-start;
       gap: 11px;
       cursor: pointer;
-      transition: transform 0.1s ease, border-color 0.15s ease;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
     }
 
     .app-card:active { transform: scale(0.985); }
+    .app-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .sel-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 2px solid var(--text-3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      transition: all 0.14s ease;
+    }
+    .app-card.selected .sel-check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Floating Batch Action Bar */
+    .app.batch-open {
+      padding-bottom: calc(var(--safe-bottom) + 125px);
+    }
+    .batch-bar {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(var(--safe-bottom) + 12px);
+      max-width: 656px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      z-index: 45;
+      transform: translateY(140%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .batch-bar.open { transform: translateY(0); }
+    .batch-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .batch-actions {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .batch-actions::-webkit-scrollbar { display: none; }
+    .batch-btn {
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .batch-btn:active { transform: scale(0.96); }
+    .batch-btn:disabled { opacity: 0.45; }
+    .batch-btn.b-green { background: var(--green-soft); color: var(--green); }
+    .batch-btn.b-red { background: var(--red-soft); color: var(--red); }
+    .batch-btn.b-amber { background: var(--amber-soft); color: var(--amber); }
+    .batch-btn.b-blue { background: var(--accent-soft); color: var(--accent); }
+    .batch-btn.b-purple { background: var(--purple-soft); color: var(--purple); }
 
     .app-icon-wrap {
       width: 40px;
@@ -735,6 +839,13 @@
       line-height: 1.45;
     }
 
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+    .preset-btn { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--outline, #8884); background: transparent; color: inherit; font: inherit; }
+    .preset-btn .pt { font-weight: 600; font-size: 13px; }
+    .preset-btn .pd { font-size: 11px; opacity: .7; }
+    .preset-btn.active { border-color: #4caf50; background: #4caf5022; }
+    .preset-btn:disabled { opacity: .5; }
+    .preset-btn:active { transform: scale(0.97); }
     .primary-btn {
       width: 100%;
       height: 44px;
@@ -1014,16 +1125,40 @@
 
     <div class="list-meta">
       <span id="shownCount">Showing 0 apps</span>
-      <select class="sort-select" id="sortSelect" aria-label="Sort apps">
-        <option value="verdict">Sort: Doze Risk</option>
-        <option value="bucket_desc">Sort: Bucket (High → Low)</option>
-        <option value="bucket_asc">Sort: Bucket (Low → High)</option>
-        <option value="name">Sort: Name (A–Z)</option>
-      </select>
+      <div class="meta-right">
+        <button class="meta-btn hidden" id="selectAllBtn">Select All</button>
+        <button class="meta-btn" id="selectModeBtn">Select</button>
+        <select class="sort-select" id="sortSelect" aria-label="Sort apps">
+          <option value="verdict">Sort: Doze Risk</option>
+          <option value="bucket_desc">Sort: Bucket (High → Low)</option>
+          <option value="bucket_asc">Sort: Bucket (Low → High)</option>
+          <option value="name">Sort: Name (A–Z)</option>
+        </select>
+      </div>
     </div>
 
     <div class="app-list" id="appList">
       <div class="empty">Scanning installed apps…</div>
+    </div>
+  </div>
+
+  <!-- Floating Multi-Select Batch Action Bar -->
+  <div class="batch-bar" id="batchBar">
+    <div class="batch-top">
+      <span id="batchCount">0 selected</span>
+      <button class="link-btn" id="batchClearBtn">Clear</button>
+    </div>
+    <div class="batch-actions" id="batchActions">
+      <button class="batch-btn b-green" data-sub="preset" data-val="overnight">Protect Overnight</button>
+      <button class="batch-btn " data-sub="preset" data-val="notify">Notifications Only</button>
+      <button class="batch-btn " data-sub="preset" data-val="keepalive">Keep Alive</button>
+      <button class="batch-btn b-red" data-sub="preset" data-val="maxsave">Max Saver</button>
+      <button class="batch-btn " data-sub="preset" data-val="default">Reset</button>
+      <button class="batch-btn b-red" data-sub="bucket" data-val="restricted">Bucket 50 (Restricted)</button>
+      <button class="batch-btn b-amber" data-sub="bucket" data-val="rare">Bucket 40 (Rare)</button>
+      <button class="batch-btn b-blue" data-sub="bucket" data-val="active">Bucket 10 (Active)</button>
+      <button class="batch-btn b-green" data-frosty="1" data-sub="frosty_doze" data-val="on">+ Frosty Doze WL</button>
+      <button class="batch-btn b-purple" data-frosty="1" data-sub="frosty_ram" data-val="on">+ RAM Safe</button>
     </div>
   </div>
 
@@ -1056,7 +1191,8 @@
       <div class="verdict-note" id="sheetNote"></div>
     </div>
 
-    <button class="primary-btn" id="protectAllBtn">Protect Overnight (1-Tap)</button>
+    <div class="section-label">Quick Presets</div>
+    <div class="preset-grid" id="presetGrid"></div>
 
     <div class="section-label">Protections &amp; Whitelists</div>
     <div class="toggle-list">
@@ -1215,6 +1351,8 @@
         labels: {},
         selectedPkg: null,
         guideOpen: false,
+        selectMode: false,
+        selected: {},
         busy: false
       };
 
@@ -1310,6 +1448,41 @@
           case 50: return 'Restricted';
           default: return 'Unknown';
         }
+      }
+
+      var PRESETS = [
+        { id: 'overnight', label: 'Protect Overnight', desc: 'Full protection: exempt + never killed', cls: 'b-green' },
+        { id: 'notify', label: 'Notifications Only', desc: 'Pushes arrive, RAM may be freed', cls: '' },
+        { id: 'keepalive', label: 'Keep Alive', desc: 'Stays in RAM, doze rules apply', cls: '' },
+        { id: 'maxsave', label: 'Max Battery Saver', desc: 'Doze-patched + Restricted bucket', cls: 'b-red' },
+        { id: 'default', label: 'Reset to Default', desc: 'Remove all overrides', cls: '' }
+      ];
+      function presetVals(id) {
+        var t = { overnight: [1, 1, 1, 0, 5], notify: [1, 1, 0, 0, 10], keepalive: [0, 0, 1, 0, 20], maxsave: [0, 0, 0, 1, 50], 'default': [0, 0, 0, 0, 20] };
+        return t[id];
+      }
+      function applyPresetDemo(app, id) {
+        var v = presetVals(id); if (!v) return;
+        app.aw = v[0]; app.fd = v[1]; app.fr = v[2]; app.fp = v[3]; app.b = v[4];
+      }
+      function presetMatches(app, id) {
+        var v = presetVals(id), inst = state.frosty && state.frosty.installed;
+        if (isAndroidExempt(app) !== !!v[0]) return false;
+        if (!inst) return true;
+        return (app.fd ? 1 : 0) === v[1] && (app.fr ? 1 : 0) === v[2] && (app.fp ? 1 : 0) === v[3];
+      }
+      function renderPresetGrid(app) {
+        var g = document.getElementById('presetGrid'); if (!g) return;
+        g.innerHTML = '';
+        PRESETS.forEach(function (p) {
+          var b = document.createElement('button');
+          b.className = 'preset-btn ' + p.cls + (presetMatches(app, p.id) ? ' active' : '');
+          b.dataset.preset = p.id;
+          b.disabled = !!state.busy;
+          var t = document.createElement('span'); t.className = 'pt'; t.textContent = (presetMatches(app, p.id) ? '✓ ' : '') + p.label;
+          var d = document.createElement('span'); d.className = 'pd'; d.textContent = p.desc;
+          b.appendChild(t); b.appendChild(d); g.appendChild(b);
+        });
       }
 
       function bucketDesc(b) {
@@ -1670,8 +1843,14 @@
             ? '<img src="ksu://icon/' + encodeURIComponent(a.p) + '" loading="lazy" onerror="this.remove()" />' + escapeHtml(initials)
             : escapeHtml(initials);
 
+          var isSel = !!state.selected[a.p];
+          var checkHtml = state.selectMode
+            ? '<div class="sel-check">' + (isSel ? '✓' : '') + '</div>'
+            : '';
+
           html.push(
-            '<div class="app-card" data-pkg="' + escapeAttr(a.p) + '">' +
+            '<div class="app-card' + (isSel ? ' selected' : '') + '" data-pkg="' + escapeAttr(a.p) + '">' +
+              checkHtml +
               '<div class="app-icon-wrap">' + iconHtml + '</div>' +
               '<div class="app-body">' +
                 '<div class="app-top">' +
@@ -1688,6 +1867,101 @@
         }
 
         container.innerHTML = html.join('');
+        updateBatchBar();
+      }
+
+      function getSelectedPkgs() {
+        return Object.keys(state.selected).filter(function (k) { return state.selected[k]; });
+      }
+
+      function updateBatchBar() {
+        var pkgs = getSelectedPkgs();
+        var count = pkgs.length;
+        var modeBtn = document.getElementById('selectModeBtn');
+        var allBtn = document.getElementById('selectAllBtn');
+        var bar = document.getElementById('batchBar');
+        var appEl = document.querySelector('.app');
+
+        modeBtn.classList.toggle('active', state.selectMode);
+        modeBtn.textContent = state.selectMode ? 'Cancel' : 'Select';
+        allBtn.classList.toggle('hidden', !state.selectMode);
+
+        var filtered = getFilteredApps();
+        var allSelected = filtered.length > 0 && filtered.every(function (a) { return !!state.selected[a.p]; });
+        allBtn.textContent = allSelected ? 'Unselect All' : 'Select All';
+
+        document.getElementById('batchCount').textContent = count + ' selected';
+        var showBar = state.selectMode && count > 0;
+        bar.classList.toggle('open', showBar);
+        appEl.classList.toggle('batch-open', showBar);
+
+        document.querySelectorAll('#batchActions [data-frosty="1"]').forEach(function (b) {
+          b.style.display = state.frosty.installed ? '' : 'none';
+        });
+        document.querySelectorAll('#batchActions .batch-btn').forEach(function (b) {
+          b.disabled = state.busy;
+        });
+      }
+
+      function setSelectMode(on) {
+        state.selectMode = !!on;
+        if (!state.selectMode) state.selected = {};
+        renderList();
+      }
+
+      function toggleSelect(pkg) {
+        if (!state.selectMode) state.selectMode = true;
+        if (state.selected[pkg]) {
+          delete state.selected[pkg];
+        } else {
+          state.selected[pkg] = true;
+        }
+        renderList();
+      }
+
+      async function runBatch(sub, val) {
+        var pkgs = getSelectedPkgs();
+        if (state.busy || pkgs.length === 0) return;
+        state.busy = true;
+        updateBatchBar();
+
+        if (state.demo) {
+          var bMap = { active: 10, working_set: 20, frequent: 30, rare: 40, restricted: 50 };
+          pkgs.forEach(function (pkg) {
+            var app = state.apps.find(function (a) { return a.p === pkg; });
+            if (!app) return;
+            if (sub === 'protect_all') applyPresetDemo(app, 'overnight');
+            if (sub === 'preset') applyPresetDemo(app, val);
+            if (sub === 'bucket') app.b = bMap[val] || app.b;
+            if (sub === 'frosty_doze') { app.fd = val === 'on' ? 1 : 0; if (val === 'on') app.fp = 0; }
+            if (sub === 'frosty_ram') app.fr = val === 'on' ? 1 : 0;
+            app.verdict = computeVerdict(app);
+          });
+          state.busy = false;
+          setSelectMode(false);
+          renderStats();
+          showToast('Updated ' + pkgs.length + ' apps (Demo)');
+          return;
+        }
+
+        var CHUNK = 30;
+        var okCount = 0;
+        for (var i = 0; i < pkgs.length; i += CHUNK) {
+          var slice = pkgs.slice(i, i + CHUNK);
+          var cmd = 'sh ' + MOD_DIR + '/scripts/action.sh batch ' + sub + ' ' + (val || '-') + ' ' + slice.join(' ');
+          var res = await runCommand(cmd, 20000);
+          if (res.errno === 0 && res.stdout) {
+            try {
+              var out = JSON.parse(res.stdout.trim());
+              if (out.ok) okCount += (out.count || slice.length);
+            } catch (e) {}
+          }
+        }
+
+        state.busy = false;
+        setSelectMode(false);
+        showToast('Applied to ' + okCount + ' app' + (okCount === 1 ? '' : 's'));
+        loadData();
       }
 
       function openSheet(pkg) {
@@ -1703,6 +1977,7 @@
       }
 
       function closeSheet() {
+        stopHistoryTimer();
         state.selectedPkg = null;
         state.guideOpen = false;
         document.getElementById('backdrop').classList.remove('open');
@@ -1767,6 +2042,18 @@
         el.innerHTML = html.join('');
       }
 
+      var historyTimer = null;
+
+      function stopHistoryTimer() {
+        if (historyTimer) { clearInterval(historyTimer); historyTimer = null; }
+      }
+
+      async function refreshHistory() {
+        if (state.busy) return;
+        await loadData();
+        if (document.getElementById('historySheet').classList.contains('open')) renderHistory();
+      }
+
       function openHistory() {
         state.selectedPkg = null;
         state.guideOpen = false;
@@ -1775,6 +2062,10 @@
         renderHistory();
         document.getElementById('backdrop').classList.add('open');
         document.getElementById('historySheet').classList.add('open');
+        // Pull fresh data right away, then keep it live only while this sheet is open
+        refreshHistory();
+        stopHistoryTimer();
+        historyTimer = setInterval(refreshHistory, 5000);
       }
 
       function renderSheet(app) {
@@ -1818,10 +2109,7 @@
         document.getElementById('tgFrostyRam').checked = app.fr === 1;
         document.getElementById('tgFrostyPatch').checked = app.fp === 1;
 
-        var alreadyFull = isAndroidExempt(app) && (!fInst || (app.fd === 1 && app.fr === 1 && app.fp === 0));
-        var pBtn = document.getElementById('protectAllBtn');
-        pBtn.textContent = alreadyFull ? '✓ Fully Protected for Overnight' : 'Protect Overnight (1-Tap)';
-        pBtn.disabled = state.busy;
+        renderPresetGrid(app);
 
         document.querySelectorAll('#bucketGrid .bucket-btn').forEach(function (btn) {
           btn.classList.toggle('active', Number(btn.dataset.val) === app.b);
@@ -1832,7 +2120,7 @@
       async function runAction(action, pkg, val) {
         if (state.busy) return;
         state.busy = true;
-        document.getElementById('protectAllBtn').disabled = true;
+        document.querySelectorAll('#presetGrid .preset-btn').forEach(function (b) { b.disabled = true; });
 
         var app = state.apps.find(function (a) { return a.p === pkg; });
         if (!app) { state.busy = false; return; }
@@ -1846,7 +2134,8 @@
             var map = { active: 10, working_set: 20, frequent: 30, rare: 40, restricted: 50 };
             app.b = map[val] || app.b;
           }
-          if (action === 'protect_all') { app.aw = 1; app.fd = 1; app.fr = 1; app.fp = 0; app.b = 5; }
+          if (action === 'protect_all') applyPresetDemo(app, 'overnight');
+          if (action === 'preset') applyPresetDemo(app, val);
           app.verdict = computeVerdict(app);
           state.busy = false;
           renderStats();
@@ -1986,14 +2275,64 @@
 
       document.getElementById('appList').addEventListener('click', function (e) {
         var card = e.target.closest('.app-card');
-        if (card) openSheet(card.dataset.pkg);
+        if (!card) return;
+        if (state.selectMode) toggleSelect(card.dataset.pkg);
+        else openSheet(card.dataset.pkg);
       });
 
       document.getElementById('backdrop').addEventListener('click', closeSheet);
 
-      document.getElementById('protectAllBtn').addEventListener('click', function () {
-        if (state.selectedPkg) runAction('protect_all', state.selectedPkg);
+      document.getElementById('presetGrid').addEventListener('click', function (e) {
+        var btn = e.target.closest('.preset-btn');
+        if (btn && state.selectedPkg) runAction('preset', state.selectedPkg, btn.dataset.preset);
       });
+
+      // Multi-select wiring
+      document.getElementById('selectModeBtn').addEventListener('click', function () {
+        setSelectMode(!state.selectMode);
+      });
+      document.getElementById('selectAllBtn').addEventListener('click', function () {
+        var list = getFilteredApps();
+        var allSelected = list.length > 0 && list.every(function (a) { return !!state.selected[a.p]; });
+        list.forEach(function (a) {
+          if (allSelected) delete state.selected[a.p]; else state.selected[a.p] = true;
+        });
+        renderList();
+      });
+      document.getElementById('batchClearBtn').addEventListener('click', function () {
+        state.selected = {};
+        renderList();
+      });
+      document.getElementById('batchActions').addEventListener('click', function (e) {
+        var btn = e.target.closest('.batch-btn');
+        if (btn) runBatch(btn.dataset.sub, btn.dataset.val);
+      });
+
+      // Long-press an app card to enter multi-select mode
+      (function () {
+        var pressTimer = null;
+        var longPressed = false;
+        var list = document.getElementById('appList');
+        function cancel() { clearTimeout(pressTimer); pressTimer = null; }
+        list.addEventListener('touchstart', function (e) {
+          var card = e.target.closest('.app-card');
+          if (!card) return;
+          longPressed = false;
+          pressTimer = setTimeout(function () {
+            longPressed = true;
+            if (navigator.vibrate) navigator.vibrate(15);
+            toggleSelect(card.dataset.pkg);
+          }, 450);
+        }, { passive: true });
+        list.addEventListener('touchmove', cancel, { passive: true });
+        list.addEventListener('touchend', function (e) {
+          cancel();
+          if (longPressed) { e.preventDefault(); setTimeout(function () { longPressed = false; }, 50); }
+        });
+        list.addEventListener('touchcancel', cancel);
+        list.addEventListener('contextmenu', function (e) { if (e.target.closest('.app-card')) e.preventDefault(); });
+        list._isLongPressed = function () { return longPressed; };
+      })();
 
       document.getElementById('tgAndroidDoze').addEventListener('change', function () {
         if (state.selectedPkg) runAction('android_doze', state.selectedPkg, this.checked ? 'on' : 'off');
