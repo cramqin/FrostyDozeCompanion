@@ -30,10 +30,10 @@ Inspect every installed app's **Standby Bucket**, **Android Doze exemption**, **
 - **Zero-Battery Doze History Timeline:**
   - Reads Android's built-in `dumpsys deviceidle` `Idling history` on-demand (0% background battery) to show Deep/Light Doze transitions, maintenance windows, relative times, and wake reasons.
 - **One-Tap Presets:**
-  - **Quick Presets:** *Protect Overnight*, *Notifications Only* (pushes arrive, RAM may be freed), *Keep Alive* (stays in RAM, no Android exemption), *Max Battery Saver* (doze-patched + Force Restrict Background), *Force Restrict* (blocks background via `appops RUN_ANY_IN_BACKGROUND`, persistent), *Reset to Default*. The active preset is highlighted.
+  - **Quick Presets:** *Protect Overnight* (no restrictions: Android + Frosty Doze + RAM whitelists), *Battery Saver* (HyperOS default: standard Doze rules), *Max Battery Saver* (Doze-patched + background blocked), *Force Restrict* (blocks background via `appops RUN_ANY_IN_BACKGROUND`, persistent), *Custom* (reveals manual whitelist & Doze toggles). The active preset is highlighted.
   - **Live Doze History:** auto-refreshes every 5s only while the history sheet is open — zero cost when closed.
   - **Protect Overnight preset:** Adds app to Android Doze whitelist, Frosty `doze_whitelist.txt`, Frosty `ram_clean_whitelist.txt`, removes from `doze_patches.txt`, and sets bucket to `active`.
-  - Individual toggles for Android Doze, Frosty Doze, Frosty RAM Cleaner, Frosty Force Doze, and **Force Restrict Background** (`appops RUN_ANY_IN_BACKGROUND ignore` — the reliable, persistent way to restrict an app; same as Android's "Restricted" battery mode).
+  - Individual toggles for Android Doze, Frosty Doze, and Frosty RAM Cleaner appear under **Custom**. **Frosty Force Doze Patch** (`doze_patches.txt`) stays directly togglable on Doze-exempted apps.
   - **Standby Bucket is read-only** (Android re-evaluates buckets itself, so manual changes are unreliable). It is shown with plain-English explanations.
 
 ## Installation

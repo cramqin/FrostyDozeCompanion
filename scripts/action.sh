@@ -175,7 +175,7 @@ apply_one() {
                         list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
                     fi
                     ;;
-                default)
+                battery_saver|default)
                     cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
                     # Remove all custom protections; let Android decide
                     dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1

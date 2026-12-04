@@ -1093,6 +1093,7 @@
     <div class="section-label">Quick Presets</div>
     <div class="preset-grid" id="presetGrid"></div>
 
+    <div id="customTogglesWrap" style="display:none">
     <div class="section-label">Protections &amp; Whitelists</div>
     <div class="toggle-list">
       <div class="toggle-row">
@@ -1125,6 +1126,9 @@
           <span class="slider"></span>
         </label>
       </div>
+    </div>
+    </div>
+    <div class="toggle-list" style="margin-top:8px">
       <div class="toggle-row" id="rowFrostyPatch">
         <div class="toggle-info">
           <div class="toggle-title">Frosty Force Doze Patch</div>
@@ -1249,6 +1253,7 @@
         apps: [],
         labels: {},
         selectedPkg: null,
+        customOpen: false,
         guideOpen: false,
         busy: false
       };
@@ -1349,15 +1354,19 @@
       }
 
       var PRESETS = [
-        { id: 'overnight', label: 'Protect Overnight', desc: 'Full protection: exempt + never killed', cls: 'b-green' },
-        { id: 'notify', label: 'Notifications Only', desc: 'Pushes arrive, RAM may be freed', cls: '' },
-        { id: 'keepalive', label: 'Keep Alive', desc: 'Stays in RAM, doze rules apply', cls: '' },
-        { id: 'maxsave', label: 'Max Battery Saver', desc: 'Doze-patched + background blocked', cls: 'b-red' },
+        { id: 'overnight', label: 'Protect Overnight', desc: 'No restrictions: Android + Frosty Doze + RAM whitelists', cls: 'b-green' },
+        { id: 'battery_saver', label: 'Battery Saver', desc: 'Default HyperOS mode: standard Doze rules', cls: '' },
+        { id: 'maxsave', label: 'Max Battery Saver', desc: 'Strict sleep: Doze-patched + background blocked', cls: 'b-red' },
         { id: 'restrict', label: 'Force Restrict', desc: 'Blocks background activity (app still opens)', cls: 'b-red' },
-        { id: 'default', label: 'Reset to Default', desc: 'Remove all overrides', cls: '' }
+        { id: 'custom', label: 'Custom', desc: 'Show manual whitelist & Doze toggles', cls: '' }
       ];
       function presetVals(id) {
-        var t = { overnight: [1, 1, 1, 0, 5, 0], notify: [1, 1, 0, 0, 10, 0], keepalive: [0, 0, 1, 0, 20, 0], maxsave: [0, 0, 0, 1, 45, 1], restrict: [0, 0, 0, 0, 40, 1], 'default': [0, 0, 0, 0, 20, 0] };
+        var t = {
+          overnight: [1, 1, 1, 0, 5, 0],
+          battery_saver: [0, 0, 0, 0, 20, 0],
+          maxsave: [0, 0, 0, 1, 45, 1],
+          restrict: [0, 0, 0, 0, 45, 1]
+        };
         return t[id];
       }
       function applyPresetDemo(app, id) {
@@ -1365,24 +1374,34 @@
         app.aw = v[0]; app.fd = v[1]; app.fr = v[2]; app.fp = v[3]; app.b = v[4]; app.br = v[5];
       }
       function presetMatches(app, id) {
+        if (id === 'custom') {
+          return !['overnight', 'battery_saver', 'maxsave', 'restrict'].some(function (k) {
+            return presetMatches(app, k);
+          });
+        }
         var v = presetVals(id), inst = state.frosty && state.frosty.installed;
+        if (!v) return false;
         if (isAndroidExempt(app) !== !!v[0]) return false;
         if ((app.br ? 1 : 0) !== v[5]) return false;
         if (!inst) return true;
-        return (app.fd ? 1 : 0) === v[1] && (app.fr ? 1 : 0) === v[2] && (app.fp ? 1 : 0) === v[3] && (app.br ? 1 : 0) === v[5];
+        return (app.fd ? 1 : 0) === v[1] && (app.fr ? 1 : 0) === v[2] && (app.fp ? 1 : 0) === v[3];
       }
       function renderPresetGrid(app) {
         var g = document.getElementById('presetGrid'); if (!g) return;
         g.innerHTML = '';
+        var isCustom = state.customOpen || presetMatches(app, 'custom');
         PRESETS.forEach(function (p) {
+          var active = p.id === 'custom' ? isCustom : (!state.customOpen && presetMatches(app, p.id));
           var b = document.createElement('button');
-          b.className = 'preset-btn ' + p.cls + (presetMatches(app, p.id) ? ' active' : '');
+          b.className = 'preset-btn ' + p.cls + (active ? ' active' : '');
           b.dataset.preset = p.id;
           b.disabled = !!state.busy;
-          var t = document.createElement('span'); t.className = 'pt'; t.textContent = (presetMatches(app, p.id) ? '✓ ' : '') + p.label;
+          var t = document.createElement('span'); t.className = 'pt'; t.textContent = (active ? '✓ ' : '') + p.label;
           var d = document.createElement('span'); d.className = 'pd'; d.textContent = p.desc;
           b.appendChild(t); b.appendChild(d); g.appendChild(b);
         });
+        var customSec = document.getElementById('customTogglesWrap');
+        if (customSec) customSec.style.display = isCustom ? 'block' : 'none';
       }
 
       function bucketDesc(b) {
@@ -1772,6 +1791,7 @@
         document.getElementById('guideSheet').classList.remove('open');
         document.getElementById('historySheet').classList.remove('open');
         state.selectedPkg = pkg;
+        state.customOpen = false;
         renderSheet(app);
         document.getElementById('backdrop').classList.add('open');
         document.getElementById('sheet').classList.add('open');
@@ -1903,7 +1923,7 @@
 
         document.getElementById('rowFrostyDoze').style.display = fInst ? 'flex' : 'none';
         document.getElementById('rowFrostyRam').style.display = fInst ? 'flex' : 'none';
-        document.getElementById('rowFrostyPatch').style.display = fInst ? 'flex' : 'none';
+        document.getElementById('rowFrostyPatch').style.display = (fInst && (app.aw > 0 || app.fp === 1)) ? 'flex' : 'none';
 
         document.getElementById('tgAndroidDoze').checked = isAndroidExempt(app);
         document.getElementById('tgFrostyDoze').checked = app.fd === 1;
@@ -2086,7 +2106,16 @@
 
       document.getElementById('presetGrid').addEventListener('click', function (e) {
         var btn = e.target.closest('.preset-btn');
-        if (btn && state.selectedPkg) runAction('preset', state.selectedPkg, btn.dataset.preset);
+        if (!btn || !state.selectedPkg) return;
+        var id = btn.dataset.preset;
+        if (id === 'custom') {
+          state.customOpen = true;
+          var app = state.apps.find(function (a) { return a.p === state.selectedPkg; });
+          if (app) renderPresetGrid(app);
+          return;
+        }
+        state.customOpen = false;
+        runAction('preset', state.selectedPkg, id);
       });
 
       document.getElementById('tgAndroidDoze').addEventListener('change', function () {
