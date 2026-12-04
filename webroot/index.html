@@ -99,8 +99,8 @@
     /* Header */
     .header {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: stretch;
       gap: 10px;
       margin-bottom: 14px;
     }
@@ -145,8 +145,8 @@
     .header-actions {
       display: flex;
       align-items: center;
+      justify-content: flex-end;
       gap: 8px;
-      flex-shrink: 0;
     }
 
     .icon-btn {
@@ -2123,7 +2123,7 @@
         showToast('Exporting...');
         var safePath = path.replace(/'/g, "'\\''");
         var res = await runCommand("sh " + MOD_DIR + "/scripts/action.sh export '" + safePath + "'", 15000);
-        if (res.errno !== 0 || !res.stdout) { showToast('Export failed'); return; }
+        if (res.errno !== 0 || !res.stdout) { showToast('Export failed: ' + (res.stderr || 'err ' + res.errno)); return; }
         try {
           var out = JSON.parse(res.stdout.trim());
           if (!out.ok) { showToast('Export failed: ' + (out.error || 'error')); return; }
@@ -2138,7 +2138,7 @@
         showToast('Importing...');
         var safePath = path.replace(/'/g, "'\\''");
         var res = await runCommand("sh " + MOD_DIR + "/scripts/action.sh import '" + safePath + "'", 30000);
-        if (res.errno !== 0 || !res.stdout) { showToast('Import failed'); return; }
+        if (res.errno !== 0 || !res.stdout) { showToast('Import failed: ' + (res.stderr || 'err ' + res.errno)); return; }
         try {
           var out = JSON.parse(res.stdout.trim());
           if (!out.ok) { showToast('Import failed: ' + (out.error || 'error')); return; }
