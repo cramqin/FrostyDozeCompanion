@@ -44,6 +44,27 @@ list_remove() {
     mv "$tmp" "$file"
 }
 
+set_hyperos_bg() {
+    # $1=pkg $2=bgControl (noRestrict|miuiAuto|restrictBg|noBg)
+    _pkg="$1"
+    _bg="$2"
+    _uri="content://com.miui.powerkeeper.configure/userTable"
+    _has=$(content query --uri "$_uri" --projection pkgName --where "pkgName='$_pkg' AND userId=0" 2>/dev/null | grep -c "Row:")
+    if [ "$_bg" = "restrictBg" ]; then
+        if [ "$_has" -gt 0 ] 2>/dev/null; then
+            content update --uri "$_uri" --where "pkgName='$_pkg' AND userId=0" --bind "bgControl:s:$_bg" --bind "bgDelayMin:i:10" >/dev/null 2>&1
+        else
+            content insert --uri "$_uri" --bind "userId:i:0" --bind "pkgName:s:$_pkg" --bind "bgControl:s:$_bg" --bind "bgDelayMin:i:10" >/dev/null 2>&1
+        fi
+    else
+        if [ "$_has" -gt 0 ] 2>/dev/null; then
+            content update --uri "$_uri" --where "pkgName='$_pkg' AND userId=0" --bind "bgControl:s:$_bg" >/dev/null 2>&1
+        else
+            content insert --uri "$_uri" --bind "userId:i:0" --bind "pkgName:s:$_pkg" --bind "bgControl:s:$_bg" >/dev/null 2>&1
+        fi
+    fi
+}
+
 apply_one() {
     act="$1"
     pkg="$2"
@@ -119,72 +140,52 @@ apply_one() {
             apply_one preset "$pkg" overnight
             ;;
         preset)
-            # Frosty-specific steps are skipped when Frosty is not installed
+            # Frosty-specific steps are only for Protect Overnight (or cleared on other presets)
             case "$val" in
                 overnight)
+                    # HyperOS: No restrictions + Android Doze WL + Frosty Doze & RAM WL
                     cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
-                    # Full protection: runs freely while screen is off
+                    set_hyperos_bg "$pkg" noRestrict
                     dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1
                     am set-standby-bucket "$pkg" active >/dev/null 2>&1
                     if [ -d "$FROSTY_CFG" ]; then
                         list_add "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
                         list_add "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
-                        list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
-                    fi
-                    ;;
-                notify)
-                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
-                    # Gets pushes/jobs on time but can still be RAM-cleaned
-                    dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1
-                    am set-standby-bucket "$pkg" active >/dev/null 2>&1
-                    if [ -d "$FROSTY_CFG" ]; then
-                        list_add "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
-                        list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
-                        list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
-                    fi
-                    ;;
-                keepalive)
-                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
-                    # Never force-stopped, but still subject to normal Doze
-                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
-                    if [ -d "$FROSTY_CFG" ]; then
-                        list_add "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
-                        list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
-                        list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
-                    fi
-                    am set-standby-bucket "$pkg" working_set >/dev/null 2>&1
-                    ;;
-                maxsave)
-                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
-                    # Maximum battery saving: no exemptions, strictest bucket
-                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
-                    if [ -d "$FROSTY_CFG" ]; then
-                        list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
-                        list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
-                        list_add "$FROSTY_CFG/doze_patches.txt" "$pkg"
-                    fi
-                    am set-standby-bucket "$pkg" restricted >/dev/null 2>&1
-                    ;;
-                restrict)
-                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
-                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
-                    am set-standby-bucket "$pkg" restricted >/dev/null 2>&1
-                    if [ -d "$FROSTY_CFG" ]; then
-                        list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
-                        list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
                         list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
                     fi
                     ;;
                 battery_saver|default)
+                    # HyperOS: Battery saver (recommended / default) — no Frosty overrides
                     cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
-                    # Remove all custom protections; let Android decide
+                    set_hyperos_bg "$pkg" miuiAuto
                     dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
                     if [ -d "$FROSTY_CFG" ]; then
                         list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
                         list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
-                        list_remove "$FROSTY_CFG/doze_patches.txt" "$pkg"
                     fi
                     am set-standby-bucket "$pkg" working_set >/dev/null 2>&1
+                    ;;
+                maxsave)
+                    # HyperOS: Close apps after 10 min of background activity — no Frosty overrides
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
+                    set_hyperos_bg "$pkg" restrictBg
+                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+                    if [ -d "$FROSTY_CFG" ]; then
+                        list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
+                    fi
+                    am set-standby-bucket "$pkg" rare >/dev/null 2>&1
+                    ;;
+                restrict)
+                    # HyperOS: Restrict background apps — no Frosty overrides
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
+                    set_hyperos_bg "$pkg" noBg
+                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+                    if [ -d "$FROSTY_CFG" ]; then
+                        list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
+                        list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"
+                    fi
+                    am set-standby-bucket "$pkg" restricted >/dev/null 2>&1
                     ;;
                 *)
                     return 4
@@ -263,4 +264,5 @@ fi
 BR=0
 cmd appops get "$PKG" RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -q "ignore" && BR=1
 
-printf '{"ok":true,"p":"%s","b":%d,"aw":%d,"fd":%d,"fr":%d,"fp":%d,"br":%d}\n' "$PKG" "$BUCKET" "$AW" "$FD" "$FR" "$FP" "$BR"
+MC=$(content query --uri content://com.miui.powerkeeper.configure/userTable --projection bgControl --where "pkgName='$PKG' AND userId=0" 2>/dev/null | sed -n "s/.*bgControl=\([^, ]*\).*/\1/p" | head -n 1)
+printf '{"ok":true,"p":"%s","b":%d,"aw":%d,"fd":%d,"fr":%d,"fp":%d,"br":%d,"mc":"%s"}\n' "$PKG" "$BUCKET" "$AW" "$FD" "$FR" "$FP" "$BR" "$MC"

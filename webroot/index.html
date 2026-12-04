@@ -1354,24 +1354,25 @@
       }
 
       var PRESETS = [
-        { id: 'overnight', label: 'Protect Overnight', desc: 'No restrictions: Android + Frosty Doze + RAM whitelists', cls: 'b-green' },
-        { id: 'battery_saver', label: 'Battery Saver', desc: 'Default HyperOS mode: standard Doze rules', cls: '' },
-        { id: 'maxsave', label: 'Max Battery Saver', desc: 'Strict sleep: Doze-patched + background blocked', cls: 'b-red' },
-        { id: 'restrict', label: 'Force Restrict', desc: 'Blocks background activity (app still opens)', cls: 'b-red' },
+        { id: 'overnight', label: 'Protect Overnight', desc: 'No restrictions + Frosty Doze & RAM WL', cls: 'b-green' },
+        { id: 'battery_saver', label: 'Battery Saver', desc: 'HyperOS default (standard Doze rules)', cls: '' },
+        { id: 'maxsave', label: 'Max Battery Saver', desc: 'Close apps after 10 min background inactivity', cls: 'b-red' },
+        { id: 'restrict', label: 'Force Restrict', desc: 'Restrict background apps (still opens)', cls: 'b-red' },
         { id: 'custom', label: 'Custom', desc: 'Show manual whitelist & Doze toggles', cls: '' }
       ];
       function presetVals(id) {
+        // [aw, fd, fr, b, br, mc]
         var t = {
-          overnight: [1, 1, 1, 0, 5, 0],
-          battery_saver: [0, 0, 0, 0, 20, 0],
-          maxsave: [0, 0, 0, 1, 45, 1],
-          restrict: [0, 0, 0, 0, 45, 1]
+          overnight: [1, 1, 1, 5, 0, 'noRestrict'],
+          battery_saver: [0, 0, 0, 20, 0, 'miuiAuto'],
+          maxsave: [0, 0, 0, 40, 0, 'restrictBg'],
+          restrict: [0, 0, 0, 45, 1, 'noBg']
         };
         return t[id];
       }
       function applyPresetDemo(app, id) {
         var v = presetVals(id); if (!v) return;
-        app.aw = v[0]; app.fd = v[1]; app.fr = v[2]; app.fp = v[3]; app.b = v[4]; app.br = v[5];
+        app.aw = v[0]; app.fd = v[1]; app.fr = v[2]; app.b = v[3]; app.br = v[4]; app.mc = v[5];
       }
       function presetMatches(app, id) {
         if (id === 'custom') {
@@ -1382,9 +1383,20 @@
         var v = presetVals(id), inst = state.frosty && state.frosty.installed;
         if (!v) return false;
         if (isAndroidExempt(app) !== !!v[0]) return false;
-        if ((app.br ? 1 : 0) !== v[5]) return false;
+        if ((app.br ? 1 : 0) !== v[4]) return false;
+        if (app.mc !== undefined) {
+          if (id === 'battery_saver') {
+            if (app.mc && app.mc !== 'miuiAuto') return false;
+          } else if (id === 'maxsave') {
+            if (app.mc !== 'restrictBg') return false;
+          } else if (id === 'restrict') {
+            if (app.mc !== 'noBg' && !app.br) return false;
+          } else if (id === 'overnight') {
+            if (app.mc && app.mc !== 'noRestrict') return false;
+          }
+        }
         if (!inst) return true;
-        return (app.fd ? 1 : 0) === v[1] && (app.fr ? 1 : 0) === v[2] && (app.fp ? 1 : 0) === v[3];
+        return (app.fd ? 1 : 0) === v[1] && (app.fr ? 1 : 0) === v[2];
       }
       function renderPresetGrid(app) {
         var g = document.getElementById('presetGrid'); if (!g) return;
@@ -1990,6 +2002,7 @@
           app.fr = out.fr;
           app.fp = out.fp;
           app.br = out.br;
+          app.mc = out.mc;
           app.verdict = computeVerdict(app);
           renderStats();
           renderList();

@@ -88,6 +88,7 @@ fi
 
 am get-standby-bucket 2>/dev/null | tr -d '\r' > "$WORK/buckets.txt"
 cmd appops query-op --user 0 RUN_ANY_IN_BACKGROUND ignore 2>/dev/null | tr -d '\r' > "$WORK/br.txt"
+content query --uri content://com.miui.powerkeeper.configure/userTable --projection pkgName:bgControl --where "userId=0" 2>/dev/null | tr -d '\r' > "$WORK/mc.txt"
 dumpsys deviceidle whitelist 2>/dev/null | tr -d '\r' > "$WORK/aw.txt"
 dumpsys deviceidle 2>/dev/null | tr -d '\r' | awk '/^  Idling history:/{flag=1;next} /^  [A-Z]/{flag=0} flag{print}' | tail -n 30 > "$WORK/history.txt"
 
@@ -128,6 +129,7 @@ awk \
     -v f_fr="$WORK/fr.txt" \
     -v f_fp="$WORK/fp.txt" \
     -v f_br="$WORK/br.txt" \
+    -v f_mc="$WORK/mc.txt" \
     -v f_dr="$WORK/dr.txt" \
     -v f_hist="$WORK/history.txt" \
 '
@@ -185,6 +187,15 @@ BEGIN {
     load_list(f_fr, fr)
     load_list(f_fp, fp)
     load_list(f_br, br)
+    while ((getline line < f_mc) > 0) {
+        if (match(line, /pkgName=[^, ]+/)) {
+            mp = substr(line, RSTART+8, RLENGTH-8)
+            if (match(line, /bgControl=[^, ]+/)) {
+                mc[mp] = substr(line, RSTART+10, RLENGTH-10)
+            }
+        }
+    }
+    close(f_mc)
 
     # 4. Frosty runtime deep_doze_restricted.txt: "pkg 40"
     while ((getline line < f_dr) > 0) {
@@ -271,8 +282,9 @@ BEGIN {
         fpv = (p in fp) ? 1 : 0
         drv = (p in dr) ? 1 : 0
         brv = (p in br) ? 1 : 0
+        mcv = (p in mc) ? mc[p] : ""
         if (i > 1) printf ","
-        printf "{\"p\":\"%s\",\"s\":%d,\"b\":%d,\"aw\":%d,\"fd\":%d,\"fr\":%d,\"fp\":%d,\"dr\":%d,\"br\":%d}", p, issys[p], b, a, d, r, fpv, drv, brv
+        printf "{\"p\":\"%s\",\"s\":%d,\"b\":%d,\"aw\":%d,\"fd\":%d,\"fr\":%d,\"fp\":%d,\"dr\":%d,\"br\":%d,\"mc\":\"%s\"}", p, issys[p], b, a, d, r, fpv, drv, brv, mcv
     }
     printf "]}\n"
 }
