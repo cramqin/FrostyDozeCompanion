@@ -1,0 +1,63 @@
+# DozeScope — Frosty Doze Companion
+
+A **zero-daemon** KernelSU / APatch / Magisk WebUI companion module for **[Frosty](https://github.com/Drsexo/Frosty)** and Android Doze.
+
+Inspect every installed app's **Standby Bucket**, **Android Doze exemption**, **Frosty Deep Doze whitelist**, and **Frosty RAM Cleaner status** in one clean screen — and toggle protections with a single tap.
+
+## Why a Standalone Companion?
+
+- **Zero background overhead:** No `service.sh`, no `post-fs-data.sh`, no daemon. Uses **0% CPU and 0 MB RAM** when the WebUI is closed.
+- **No Frosty fork required:** Update Frosty normally without losing anything.
+- **Auto-detects Frosty:** Reads `/data/adb/modules/Frosty/` when installed, and gracefully falls back to **Standalone Android Doze Mode** on devices without Frosty.
+
+## Features
+
+- **Frosty & RAM Cleaner Status Header:**
+  - Live Android Deep Doze state (`dumpsys deviceidle get deep`)
+  - Frosty version, Deep Doze level (`moderate`, `DEEP_DOZE_ALWAYS`), and currently restricted app count
+  - RAM Cleaner mode, delay, and last run stats (`tmp/ram_clean_status.json`)
+- **Clear "Will It Doze?" Verdict per App:**
+  - **Protected:** Android Doze exempted + Frosty Doze whitelisted (safe for overnight jobs/downloads)
+  - **Partial:** Exempted in Android or Frosty, but not both
+  - **Normal:** Bucket `10–30` (`ACTIVE`, `WORKING_SET`, `FREQUENT`) — runs normally screen-on, may batch screen-off
+  - **Will Doze:** Bucket `40–50` (`RARE`, `RESTRICTED`), forced in `doze_patches.txt`, or currently restricted by Frosty
+- **Search, Filter & Sort:**
+  - Instant search by app label or package name
+  - Filter chips: `All`, `Protected`, `Partial`, `Normal`, `Will Doze`, `RAM Safe`, `RAM Cleanable`, `Bucket 40–50`
+  - Optional `System` apps toggle
+- **One-Tap Actions (Bottom Sheet):**
+  - **Protect Overnight (1-Tap):** Adds app to Android Doze whitelist, Frosty `doze_whitelist.txt`, Frosty `ram_clean_whitelist.txt`, removes from `doze_patches.txt`, and sets bucket to `active`.
+  - Individual toggles for Android Doze, Frosty Doze, Frosty RAM Cleaner, Frosty Force Doze, and Android Standby Bucket (`10`–`50`).
+
+## Installation
+
+1. Download the latest `DozeScope-Frosty-Companion-v*.zip` from [Releases](../../releases).
+2. Flash in **KernelSU Manager**, **KernelSU Next**, **APatch**, or **Magisk** (with WebUI-X / KsuWebUIStandalone).
+3. Reboot, then tap **Open WebUI** on **DozeScope — Frosty Doze Companion**.
+
+## Building Locally
+
+```sh
+sh build.sh
+```
+
+This generates `DozeScope-Frosty-Companion-<version>.zip` ready to flash.
+
+## Module Structure
+
+```text
+├── module.prop             # KernelSU/Magisk metadata (webui=true)
+├── customize.sh            # Installer script (sets script permissions)
+├── scripts/
+│   ├── inspect.sh          # On-demand ~0.2s inspector returning JSON
+│   └── action.sh           # On-demand toggle helper (strict pkg validation)
+├── webroot/
+│   └── index.html          # Single-file MIUIX-styled WebUI (zero external deps)
+├── build.sh                # Local ZIP packager
+└── .github/workflows/
+    └── release.yml         # Automated ZIP build & GitHub Release on v* tags
+```
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>DozeScope — Frosty Doze Companion</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f0f2f5;
+      --border: rgba(0, 0, 0, 0.07);
+      --text: #111827;
+      --text-2: #6b7280;
+      --text-3: #9ca3af;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.12);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b0d11;
+        --surface: #151921;
+        --surface-2: #1d222d;
+        --border: rgba(255, 255, 255, 0.08);
+        --text: #f3f4f6;
+        --text-2: #9ca3af;
+        --text-3: #6b7280;
+        --accent: #3b82f6;
+        --accent-soft: rgba(59, 130, 246, 0.18);
+        --green: #22c55e;
+        --green-soft: rgba(34, 197, 94, 0.16);
+        --amber: #f59e0b;
+        --amber-soft: rgba(245, 158, 11, 0.16);
+        --red: #ef4444;
+        --red-soft: rgba(239, 68, 68, 0.16);
+        --purple: #a78bfa;
+        --purple-soft: rgba(167, 139, 250, 0.16);
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b0d11;
+      --surface: #151921;
+      --surface-2: #1d222d;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f4f6;
+      --text-2: #9ca3af;
+      --text-3: #6b7280;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.16);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      overscroll-behavior-y: none;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: calc(var(--safe-top) + 12px) 14px calc(var(--safe-bottom) + 28px);
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 17px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn.spinning svg {
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Demo banner */
+    .demo-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .demo-banner.show { display: flex; }
+
+    /* Frosty & RAM Cleaner Status Card */
+    .status-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+
+    .status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .status-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+    }
+    .dot.amber { background: var(--amber); }
+    .dot.gray { background: var(--text-3); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-blue { background: var(--accent-soft); color: var(--accent); }
+    .pill-green { background: var(--green-soft); color: var(--green); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-red { background: var(--red-soft); color: var(--red); }
+    .pill-purple { background: var(--purple-soft); color: var(--purple); }
+    .pill-gray { background: var(--surface-2); color: var(--text-2); }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .mini-box {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+
+    .mini-label {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-bottom: 2px;
+    }
+
+    .mini-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Summary Stat Tiles */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-tile {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .stat-tile:active { transform: scale(0.96); }
+    .stat-tile.active { border-color: var(--accent); }
+
+    .stat-num {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 3px;
+    }
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-2);
+      font-weight: 600;
+    }
+    .c-green { color: var(--green); }
+    .c-amber { color: var(--amber); }
+    .c-blue { color: var(--accent); }
+    .c-red { color: var(--red); }
+
+    /* Search & Controls */
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      padding: 4px 0 10px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .search-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 0 12px;
+      height: 40px;
+    }
+
+    .search-box input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      min-width: 0;
+    }
+
+    .search-box input::placeholder { color: var(--text-3); }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      color: var(--text-3);
+      font-size: 16px;
+      padding: 2px 4px;
+      cursor: pointer;
+      display: none;
+    }
+    .clear-btn.show { display: inline-block; }
+
+    .sys-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sys-toggle.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .list-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-2);
+      margin: 2px 2px 8px;
+    }
+
+    .sort-select {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* App List */
+    .app-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .app-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .app-card:active { transform: scale(0.985); }
+
+    .app-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--accent);
+      overflow: hidden;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .app-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .app-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .app-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .app-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .app-pkg {
+      font-size: 11px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .app-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-2);
+    }
+
+    /* Bottom Sheet Modal */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(3px);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 10px 16px calc(var(--safe-bottom) + 18px);
+      z-index: 60;
+      transform: translateY(105%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
+    }
+    .sheet.open { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--text-3);
+      opacity: 0.45;
+      margin: 0 auto 14px;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .sheet-pkg {
+      font-size: 12px;
+      color: var(--text-2);
+      word-break: break-all;
+    }
+
+    .verdict-box {
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .verdict-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 13px;
+    }
+
+    .verdict-row + .verdict-row {
+      border-top: 1px solid var(--border);
+      margin-top: 4px;
+      padding-top: 8px;
+    }
+
+    .verdict-note {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.45;
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 44px;
+      border: none;
+      border-radius: 13px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .primary-btn:active { transform: scale(0.98); }
+    .primary-btn:disabled { opacity: 0.5; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-2);
+      margin: 12px 2px 8px;
+    }
+
+    .toggle-list {
+      background: var(--surface-2);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 13px;
+    }
+    .toggle-row + .toggle-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .toggle-info {
+      min-width: 0;
+    }
+    .toggle-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .toggle-desc {
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--text-3);
+      opacity: 0.45;
+      border-radius: 999px;
+      transition: 0.18s;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.18s;
+    }
+    .switch input:checked + .slider {
+      background: var(--accent);
+      opacity: 1;
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+    .switch input:disabled + .slider {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+
+    .bucket-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .bucket-btn {
+      padding: 8px 4px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .bucket-btn span {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+    .bucket-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .bucket-btn.active span { color: var(--accent); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--safe-bottom) + 22px);
+      transform: translate(-50%, 20px);
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      transition: all 0.2s ease;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">DS</div>
+        <div style="min-width:0">
+          <h1 class="brand-title">DozeScope</h1>
+          <div class="brand-sub" id="deviceSub">Loading device &amp; Doze state…</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="refreshBtn" title="Refresh" aria-label="Refresh">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="demo-banner" id="demoBanner">
+      <span>Preview Mode (no KernelSU bridge detected)</span>
+      <span>Mock Data</span>
+    </div>
+
+    <!-- Frosty & RAM Cleaner Status Card -->
+    <div class="status-card">
+      <div class="status-top">
+        <div class="status-title-row">
+          <span class="dot gray" id="frostyDot"></span>
+          <span id="frostyTitle">Detecting Frosty…</span>
+        </div>
+        <span class="pill pill-gray" id="dozeStatePill">Doze: …</span>
+      </div>
+      <div class="status-grid">
+        <div class="mini-box">
+          <div class="mini-label">Frosty Deep Doze</div>
+          <div class="mini-value" id="frostyDozeVal">—</div>
+        </div>
+        <div class="mini-box">
+          <div class="mini-label">RAM Cleaner Mode</div>
+          <div class="mini-value" id="ramModeVal">—</div>
+        </div>
+        <div class="mini-box">
+          <div class="mini-label">RAM Cleaner Last Run</div>
+          <div class="mini-value" id="ramLastVal">—</div>
+        </div>
+        <div class="mini-box">
+          <div class="mini-label">Frosty Restricted</div>
+          <div class="mini-value" id="restrictedVal">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary Tiles -->
+    <div class="stats-row">
+      <div class="stat-tile" data-filter="protected">
+        <div class="stat-num c-green" id="cntProtected">0</div>
+        <div class="stat-lbl">Protected</div>
+      </div>
+      <div class="stat-tile" data-filter="partial">
+        <div class="stat-num c-amber" id="cntPartial">0</div>
+        <div class="stat-lbl">Partial</div>
+      </div>
+      <div class="stat-tile" data-filter="normal">
+        <div class="stat-num c-blue" id="cntNormal">0</div>
+        <div class="stat-lbl">Normal</div>
+      </div>
+      <div class="stat-tile" data-filter="will_doze">
+        <div class="stat-num c-red" id="cntDoze">0</div>
+        <div class="stat-lbl">Will Doze</div>
+      </div>
+    </div>
+
+    <!-- Sticky Search & Filters -->
+    <div class="controls">
+      <div class="search-row">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search app or package…" autocomplete="off" />
+          <button class="clear-btn" id="clearSearch" aria-label="Clear">×</button>
+        </div>
+        <button class="sys-toggle" id="sysToggle">System</button>
+      </div>
+      <div class="chips" id="filterChips">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="protected">Protected</button>
+        <button class="chip" data-filter="partial">Partial</button>
+        <button class="chip" data-filter="normal">Normal</button>
+        <button class="chip" data-filter="will_doze">Will Doze</button>
+        <button class="chip" data-filter="ram_safe">RAM Safe</button>
+        <button class="chip" data-filter="ram_cleanable">RAM Cleanable</button>
+        <button class="chip" data-filter="bucket_high">Bucket 40–50</button>
+      </div>
+    </div>
+
+    <div class="list-meta">
+      <span id="shownCount">Showing 0 apps</span>
+      <select class="sort-select" id="sortSelect" aria-label="Sort apps">
+        <option value="verdict">Sort: Doze Risk</option>
+        <option value="bucket_desc">Sort: Bucket (High → Low)</option>
+        <option value="bucket_asc">Sort: Bucket (Low → High)</option>
+        <option value="name">Sort: Name (A–Z)</option>
+      </select>
+    </div>
+
+    <div class="app-list" id="appList">
+      <div class="empty">Scanning installed apps…</div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet -->
+  <div class="backdrop" id="backdrop"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div class="app-icon-wrap" id="sheetIcon"></div>
+      <div style="min-width:0;flex:1">
+        <h2 class="sheet-title" id="sheetName">App Name</h2>
+        <div class="sheet-pkg" id="sheetPkg">com.example.app</div>
+      </div>
+      <span class="pill" id="sheetVerdictPill">Protected</span>
+    </div>
+
+    <div class="verdict-box">
+      <div class="verdict-row">
+        <span style="color:var(--text-2)">Screen-On (Foreground)</span>
+        <strong class="c-green">Active (Never Dozed)</strong>
+      </div>
+      <div class="verdict-row">
+        <span style="color:var(--text-2)">Screen-Off (Doze)</span>
+        <strong id="sheetScreenOff">—</strong>
+      </div>
+      <div class="verdict-row" id="sheetRamRow">
+        <span style="color:var(--text-2)">Screen-Off (RAM Cleaner)</span>
+        <strong id="sheetRamOff">—</strong>
+      </div>
+      <div class="verdict-note" id="sheetNote"></div>
+    </div>
+
+    <button class="primary-btn" id="protectAllBtn">Protect Overnight (1-Tap)</button>
+
+    <div class="section-label">Protections &amp; Whitelists</div>
+    <div class="toggle-list">
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-title">Android Doze Whitelist</div>
+          <div class="toggle-desc">Ignore battery optimizations (dumpsys deviceidle)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="tgAndroidDoze" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row" id="rowFrostyDoze">
+        <div class="toggle-info">
+          <div class="toggle-title">Frosty Doze Whitelist</div>
+          <div class="toggle-desc">Exclude from Frosty Deep Doze (doze_whitelist.txt)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="tgFrostyDoze" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row" id="rowFrostyRam">
+        <div class="toggle-info">
+          <div class="toggle-title">Frosty RAM Cleaner Whitelist</div>
+          <div class="toggle-desc">Never force-stop on screen-off (ram_clean_whitelist.txt)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="tgFrostyRam" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row" id="rowFrostyPatch">
+        <div class="toggle-info">
+          <div class="toggle-title">Frosty Force Doze Patch</div>
+          <div class="toggle-desc">Force-remove from Doze exemption (doze_patches.txt)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="tgFrostyPatch" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="section-label">Android Standby Bucket</div>
+    <div class="bucket-grid" id="bucketGrid">
+      <button class="bucket-btn" data-bucket="active" data-val="10">10<span>Active</span></button>
+      <button class="bucket-btn" data-bucket="working_set" data-val="20">20<span>Working</span></button>
+      <button class="bucket-btn" data-bucket="frequent" data-val="30">30<span>Frequent</span></button>
+      <button class="bucket-btn" data-bucket="rare" data-val="40">40<span>Rare</span></button>
+      <button class="bucket-btn" data-bucket="restricted" data-val="50">50<span>Restricted</span></button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const MOD_DIR = '/data/adb/modules/frosty_doze_companion';
+      const ENV = 'export PATH=/system/bin:/system/xbin:/vendor/bin:/data/adb/ksu/bin:/data/adb/ap/bin:/data/adb/magisk:$PATH; ';
+
+      let state = {
+        demo: false,
+        includeSystem: false,
+        filter: 'all',
+        sort: 'verdict',
+        query: '',
+        device: {},
+        frosty: { installed: false },
+        apps: [],
+        labels: {},
+        selectedPkg: null,
+        busy: false
+      };
+
+      let cbSeq = 0;
+
+      function getKsuBridge() {
+        if (typeof window.ksu !== 'undefined' && window.ksu && typeof window.ksu.exec === 'function') return window.ksu;
+        if (typeof ksu !== 'undefined' && ksu && typeof ksu.exec === 'function') return ksu;
+        return null;
+      }
+
+      function runCommand(cmd, timeoutMs) {
+        timeoutMs = timeoutMs || 15000;
+        return new Promise(function (resolve) {
+          var bridge = getKsuBridge();
+          if (!bridge) {
+            resolve({ errno: 1, stdout: '', stderr: 'no_ksu_bridge' });
+            return;
+          }
+          var name = 'ds_cb_' + Date.now() + '_' + (cbSeq++);
+          var resolved = false;
+          var timer = setTimeout(function () {
+            if (!resolved) {
+              resolved = true;
+              try { delete window[name]; } catch (e) { window[name] = undefined; }
+              resolve({ errno: -1, stdout: '', stderr: 'timeout' });
+            }
+          }, timeoutMs);
+
+          window[name] = function (errno, stdout, stderr) {
+            if (!resolved) {
+              resolved = true;
+              clearTimeout(timer);
+              try { delete window[name]; } catch (e) { window[name] = undefined; }
+              resolve({ errno: errno, stdout: stdout || '', stderr: stderr || '' });
+            }
+          };
+
+          try {
+            var ret = bridge.exec(ENV + cmd, '{}', name);
+            if (ret && typeof ret.then === 'function') {
+              ret.then(function (res) {
+                if (!resolved) {
+                  resolved = true;
+                  clearTimeout(timer);
+                  try { delete window[name]; } catch (e) { window[name] = undefined; }
+                  resolve(res || { errno: 0, stdout: '', stderr: '' });
+                }
+              }).catch(function (err) {
+                if (!resolved) {
+                  resolved = true;
+                  clearTimeout(timer);
+                  try { delete window[name]; } catch (e) { window[name] = undefined; }
+                  resolve({ errno: 1, stdout: '', stderr: String(err) });
+                }
+              });
+            }
+          } catch (e) {
+            if (!resolved) {
+              resolved = true;
+              clearTimeout(timer);
+              try { delete window[name]; } catch (ex) { window[name] = undefined; }
+              resolve({ errno: 1, stdout: '', stderr: String(e) });
+            }
+          }
+        });
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+      }
+
+      function prettyPkg(pkg) {
+        var parts = pkg.split('.');
+        var last = parts[parts.length - 1] || pkg;
+        if ((last === 'android' || last === 'app' || last === 'plus' || last === 'full') && parts.length > 1) {
+          last = parts[parts.length - 2] + ' ' + last;
+        }
+        return last.replace(/[_-]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      }
+
+      function bucketName(b) {
+        switch (b) {
+          case 5: return 'Exempted';
+          case 10: return 'Active';
+          case 20: return 'Working Set';
+          case 30: return 'Frequent';
+          case 40: return 'Rare';
+          case 50: return 'Restricted';
+          default: return 'Unknown';
+        }
+      }
+
+      function isAndroidExempt(app) {
+        return app.aw === 1 || app.aw === 2;
+      }
+
+      function computeVerdict(app) {
+        var f = state.frosty;
+        var androidEx = isAndroidExempt(app);
+        var frostyDeepAlways = f.installed && f.deepDozeEnabled && f.deepDozeAlways;
+
+        if (app.fp === 1) {
+          return {
+            key: 'will_doze',
+            rank: 0,
+            label: 'Will Doze',
+            pillClass: 'pill-red',
+            screenOff: 'Forced into Doze (Frosty patch)',
+            note: 'Listed in Frosty doze_patches.txt — Android Doze exemption is actively stripped.'
+          };
+        }
+
+        if (f.installed) {
+          if (androidEx && app.fd === 1) {
+            return {
+              key: 'protected',
+              rank: 3,
+              label: 'Protected',
+              pillClass: 'pill-green',
+              screenOff: 'Runs Screen-Off (Protected)',
+              note: 'Exempted from both Android Doze and Frosty Deep Doze. Safe for overnight jobs and downloads.'
+            };
+          }
+          if (androidEx && app.fd === 0) {
+            if (frostyDeepAlways) {
+              return {
+                key: 'partial',
+                rank: 2,
+                label: 'Partial',
+                pillClass: 'pill-amber',
+                screenOff: 'Android Exempt • Not in Frosty WL',
+                note: 'Exempted in Android (Bucket ' + app.b + '), but not listed in Frosty doze_whitelist.txt. With DEEP_DOZE_ALWAYS enabled, add to Frosty whitelist if overnight tasks stall.'
+              };
+            }
+            return {
+              key: 'protected',
+              rank: 3,
+              label: 'Protected',
+              pillClass: 'pill-green',
+              screenOff: 'Runs Screen-Off (Android Exempt)',
+              note: 'Exempted from Android Doze (Bucket ' + app.b + ').'
+            };
+          }
+          if (!androidEx && app.fd === 1) {
+            return {
+              key: 'partial',
+              rank: 2,
+              label: 'Partial',
+              pillClass: 'pill-amber',
+              screenOff: 'Frosty WL • Android Doze Optimized',
+              note: 'Protected in Frosty doze_whitelist.txt, but still subject to Android Doze (Bucket ' + app.b + '). Enable Android Doze Whitelist for full overnight protection.'
+            };
+          }
+        } else {
+          if (androidEx || app.b === 5) {
+            return {
+              key: 'protected',
+              rank: 3,
+              label: 'Protected',
+              pillClass: 'pill-green',
+              screenOff: 'Runs Screen-Off (Exempted)',
+              note: 'Exempted from Android Doze (Bucket ' + app.b + ').'
+            };
+          }
+        }
+
+        if (app.b >= 40 || app.dr === 1) {
+          return {
+            key: 'will_doze',
+            rank: 0,
+            label: 'Will Doze',
+            pillClass: 'pill-red',
+            screenOff: 'Will Doze Screen-Off (Bucket ' + (app.b > 0 ? app.b : '?') + ')',
+            note: 'In ' + bucketName(app.b) + ' bucket' + (app.dr === 1 ? ' and currently restricted by Frosty Deep Doze' : '') + '. Background jobs & network are deferred when screen is off.'
+          };
+        }
+
+        return {
+          key: 'normal',
+          rank: 1,
+          label: 'Normal',
+          pillClass: 'pill-blue',
+          screenOff: 'May Delay Screen-Off (Bucket ' + (app.b > 0 ? app.b : '?') + ')',
+          note: 'Standard ' + bucketName(app.b) + ' standby bucket. Runs normally while screen is on; background jobs may be batched during Deep Doze.'
+        };
+      }
+
+      function loadLabelsFromKsu(apps) {
+        var bridge = getKsuBridge();
+        if (!bridge || typeof bridge.getPackagesInfo !== 'function') return;
+        var pkgs = apps.map(function (a) { return a.p; }).filter(function (p) { return !state.labels[p]; });
+        var CHUNK = 40;
+        for (var i = 0; i < pkgs.length; i += CHUNK) {
+          try {
+            var raw = bridge.getPackagesInfo(JSON.stringify(pkgs.slice(i, i + CHUNK)));
+            var list = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            if (Array.isArray(list)) {
+              for (var j = 0; j < list.length; j++) {
+                var item = list[j];
+                if (item && item.packageName && item.appLabel) {
+                  state.labels[item.packageName] = item.appLabel;
+                }
+              }
+            }
+          } catch (e) {
+            // fallback gracefully
+          }
+        }
+      }
+
+      function getMockData() {
+        return {
+          device: { model: 'Demo Device', android: '17', deepState: 'IDLE', lightState: 'OVERRIDE' },
+          frosty: {
+            installed: true, version: '4.6',
+            deepDozeEnabled: true, deepDozeLevel: 'moderate', deepDozeAlways: true,
+            customAppDozeEnabled: true, screenOffOptEnabled: true,
+            ramCleanMode: 'safe', ramCleanDelay: '1',
+            ramCleanStatus: { running: false, apps: 0, freed: 355 },
+            restrictedCount: 4
+          },
+          apps: [
+            { p: 'idm.internet.download.manager.plus', s: 0, b: 5, aw: 1, fd: 1, fr: 1, fp: 0, dr: 0 },
+            { p: 'dev.nxnative.android.peanuts', s: 0, b: 10, aw: 1, fd: 1, fr: 1, fp: 0, dr: 0 },
+            { p: 'org.swiftapps.swiftbackup', s: 0, b: 5, aw: 1, fd: 0, fr: 0, fp: 0, dr: 0 },
+            { p: 'dk.tacit.android.foldersync.full', s: 0, b: 5, aw: 1, fd: 0, fr: 0, fp: 0, dr: 0 },
+            { p: 'com.google.android.youtube', s: 0, b: 20, aw: 0, fd: 0, fr: 0, fp: 0, dr: 0 },
+            { p: 'com.reddit.frontpage', s: 0, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 },
+            { p: 'com.canva.editor', s: 0, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 },
+            { p: 'com.openai.chatgpt', s: 0, b: 40, aw: 0, fd: 0, fr: 0, fp: 0, dr: 1 }
+          ]
+        };
+      }
+
+      async function loadData() {
+        var btn = document.getElementById('refreshBtn');
+        btn.classList.add('spinning');
+
+        var bridge = getKsuBridge();
+        if (!bridge) {
+          state.demo = true;
+          document.getElementById('demoBanner').classList.add('show');
+          applyData(getMockData());
+          btn.classList.remove('spinning');
+          return;
+        }
+
+        var flag = state.includeSystem ? ' --include-system' : '';
+        var res = await runCommand('sh ' + MOD_DIR + '/scripts/inspect.sh' + flag, 20000);
+        btn.classList.remove('spinning');
+
+        if (res.errno !== 0 || !res.stdout) {
+          showToast('Inspect failed: ' + (res.stderr || 'unknown error'));
+          document.getElementById('appList').innerHTML = '<div class="empty">Failed to inspect device.<br><small>' + escapeHtml(res.stderr || 'Check root / module path') + '</small></div>';
+          return;
+        }
+
+        try {
+          var data = JSON.parse(res.stdout.trim());
+          applyData(data);
+        } catch (e) {
+          showToast('Invalid JSON from inspect.sh');
+          document.getElementById('appList').innerHTML = '<div class="empty">Parse error: ' + escapeHtml(String(e)) + '</div>';
+        }
+      }
+
+      function applyData(data) {
+        state.device = data.device || {};
+        state.frosty = data.frosty || { installed: false };
+        state.apps = (data.apps || []).map(function (a) {
+          a.verdict = computeVerdict(a);
+          return a;
+        });
+
+        loadLabelsFromKsu(state.apps);
+        state.apps.forEach(function (a) {
+          a.label = state.labels[a.p] || prettyPkg(a.p);
+        });
+
+        renderHeader();
+        renderStats();
+        renderList();
+        if (state.selectedPkg) {
+          var found = state.apps.find(function (a) { return a.p === state.selectedPkg; });
+          if (found) renderSheet(found);
+        }
+      }
+
+      function renderHeader() {
+        var d = state.device;
+        var f = state.frosty;
+        document.getElementById('deviceSub').textContent =
+          (d.model || 'Android') + (d.android ? ' • Android ' + d.android : '') + ' • Zero-daemon';
+
+        var dot = document.getElementById('frostyDot');
+        var title = document.getElementById('frostyTitle');
+        var dozePill = document.getElementById('dozeStatePill');
+
+        dozePill.textContent = 'Deep: ' + (d.deepState || 'N/A');
+        dozePill.className = 'pill ' + (d.deepState === 'IDLE' ? 'pill-purple' : 'pill-blue');
+
+        if (f.installed) {
+          dot.className = 'dot';
+          title.textContent = 'Frosty ' + (f.version ? 'v' + f.version : 'Active');
+          document.getElementById('frostyDozeVal').textContent = f.deepDozeEnabled
+            ? (capitalize(f.deepDozeLevel) + (f.deepDozeAlways ? ' • Always' : ''))
+            : 'Disabled';
+
+          var ramActive = f.screenOffOptEnabled && f.ramCleanMode && f.ramCleanMode !== 'off' && f.ramCleanMode !== 'disabled';
+          document.getElementById('ramModeVal').textContent = ramActive
+            ? (capitalize(f.ramCleanMode) + ' • ' + (f.ramCleanDelay || '0') + 'm delay')
+            : 'Disabled';
+
+          var rs = f.ramCleanStatus || {};
+          document.getElementById('ramLastVal').textContent = rs.running
+            ? 'Running now…'
+            : ((rs.freed || 0) + ' MB freed • ' + (rs.apps || 0) + ' apps');
+
+          document.getElementById('restrictedVal').textContent = (f.restrictedCount || 0) + ' apps in Deep Doze';
+        } else {
+          dot.className = 'dot amber';
+          title.textContent = 'Standalone Android Doze Mode';
+          document.getElementById('frostyDozeVal').textContent = 'Frosty not installed';
+          document.getElementById('ramModeVal').textContent = 'N/A';
+          document.getElementById('ramLastVal').textContent = 'N/A';
+          document.getElementById('restrictedVal').textContent = 'Android Doze only';
+        }
+      }
+
+      function renderStats() {
+        var c = { protected: 0, partial: 0, normal: 0, will_doze: 0 };
+        state.apps.forEach(function (a) {
+          if (c[a.verdict.key] !== undefined) c[a.verdict.key]++;
+        });
+        document.getElementById('cntProtected').textContent = c.protected;
+        document.getElementById('cntPartial').textContent = c.partial;
+        document.getElementById('cntNormal').textContent = c.normal;
+        document.getElementById('cntDoze').textContent = c.will_doze;
+
+        document.querySelectorAll('.stat-tile').forEach(function (el) {
+          el.classList.toggle('active', el.dataset.filter === state.filter);
+        });
+      }
+
+      function getFilteredApps() {
+        var q = state.query.trim().toLowerCase();
+        var list = state.apps.filter(function (a) {
+          if (q && a.p.toLowerCase().indexOf(q) === -1 && a.label.toLowerCase().indexOf(q) === -1) {
+            return false;
+          }
+          switch (state.filter) {
+            case 'protected': return a.verdict.key === 'protected';
+            case 'partial': return a.verdict.key === 'partial';
+            case 'normal': return a.verdict.key === 'normal';
+            case 'will_doze': return a.verdict.key === 'will_doze';
+            case 'ram_safe': return a.fr === 1;
+            case 'ram_cleanable': return a.fr === 0;
+            case 'bucket_high': return a.b >= 40;
+            default: return true;
+          }
+        });
+
+        list.sort(function (a, b) {
+          if (state.sort === 'verdict') {
+            if (a.verdict.rank !== b.verdict.rank) return a.verdict.rank - b.verdict.rank;
+            return a.label.localeCompare(b.label);
+          }
+          if (state.sort === 'bucket_desc') {
+            if (b.b !== a.b) return b.b - a.b;
+            return a.label.localeCompare(b.label);
+          }
+          if (state.sort === 'bucket_asc') {
+            var ba = a.b < 0 ? 999 : a.b;
+            var bb = b.b < 0 ? 999 : b.b;
+            if (ba !== bb) return ba - bb;
+            return a.label.localeCompare(b.label);
+          }
+          return a.label.localeCompare(b.label);
+        });
+
+        return list;
+      }
+
+      function renderList() {
+        var list = getFilteredApps();
+        document.getElementById('shownCount').textContent = 'Showing ' + list.length + ' of ' + state.apps.length + ' apps';
+
+        var container = document.getElementById('appList');
+        if (list.length === 0) {
+          container.innerHTML = '<div class="empty">No matching apps found.</div>';
+          return;
+        }
+
+        var useIcon = !state.demo;
+        var fInst = state.frosty.installed;
+        var html = [];
+
+        for (var i = 0; i < list.length; i++) {
+          var a = list[i];
+          var v = a.verdict;
+          var initials = (a.label || a.p).slice(0, 2).toUpperCase();
+          var bClass = a.b === 5 ? 'pill-green' : (a.b >= 40 ? 'pill-red' : (a.b >= 20 ? 'pill-blue' : 'pill-gray'));
+
+          var tags = '';
+          tags += '<span class="pill ' + bClass + '">B' + (a.b > 0 ? a.b : '?') + ' ' + bucketName(a.b) + '</span>';
+          tags += isAndroidExempt(a)
+            ? '<span class="pill pill-green">Doze Exempt</span>'
+            : '<span class="pill pill-gray">Doze Opt</span>';
+
+          if (fInst) {
+            if (a.fd === 1) tags += '<span class="pill pill-green">Frosty Doze WL</span>';
+            if (a.fp === 1) tags += '<span class="pill pill-red">Forced Doze</span>';
+            if (a.fr === 1) {
+              tags += '<span class="pill pill-purple">RAM Safe</span>';
+            } else {
+              tags += '<span class="pill pill-gray">RAM Cleanable</span>';
+            }
+          }
+          if (a.s === 1) tags += '<span class="pill pill-gray">System</span>';
+
+          var iconHtml = useIcon
+            ? '<img src="ksu://icon/' + encodeURIComponent(a.p) + '" loading="lazy" onerror="this.remove()" />' + escapeHtml(initials)
+            : escapeHtml(initials);
+
+          html.push(
+            '<div class="app-card" data-pkg="' + escapeAttr(a.p) + '">' +
+              '<div class="app-icon-wrap">' + iconHtml + '</div>' +
+              '<div class="app-body">' +
+                '<div class="app-top">' +
+                  '<div style="min-width:0">' +
+                    '<div class="app-name">' + escapeHtml(a.label) + '</div>' +
+                    '<div class="app-pkg">' + escapeHtml(a.p) + '</div>' +
+                  '</div>' +
+                  '<span class="pill ' + v.pillClass + '">' + v.label + '</span>' +
+                '</div>' +
+                '<div class="app-tags">' + tags + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        container.innerHTML = html.join('');
+      }
+
+      function openSheet(pkg) {
+        var app = state.apps.find(function (a) { return a.p === pkg; });
+        if (!app) return;
+        state.selectedPkg = pkg;
+        renderSheet(app);
+        document.getElementById('backdrop').classList.add('open');
+        document.getElementById('sheet').classList.add('open');
+      }
+
+      function closeSheet() {
+        state.selectedPkg = null;
+        document.getElementById('backdrop').classList.remove('open');
+        document.getElementById('sheet').classList.remove('open');
+      }
+
+      function renderSheet(app) {
+        var v = app.verdict;
+        var fInst = state.frosty.installed;
+        var initials = (app.label || app.p).slice(0, 2).toUpperCase();
+        var iconWrap = document.getElementById('sheetIcon');
+        iconWrap.innerHTML = !state.demo
+          ? '<img src="ksu://icon/' + encodeURIComponent(app.p) + '" onerror="this.remove()" />' + escapeHtml(initials)
+          : escapeHtml(initials);
+
+        document.getElementById('sheetName').textContent = app.label;
+        document.getElementById('sheetPkg').textContent = app.p;
+
+        var vPill = document.getElementById('sheetVerdictPill');
+        vPill.textContent = v.label;
+        vPill.className = 'pill ' + v.pillClass;
+
+        document.getElementById('sheetScreenOff').textContent = v.screenOff;
+        document.getElementById('sheetNote').textContent = v.note;
+
+        var ramRow = document.getElementById('sheetRamRow');
+        ramRow.style.display = fInst ? 'flex' : 'none';
+        if (fInst) {
+          var ramOff = document.getElementById('sheetRamOff');
+          if (app.fr === 1) {
+            ramOff.textContent = 'Protected (RAM Whitelisted)';
+            ramOff.className = 'c-green';
+          } else {
+            ramOff.textContent = 'Eligible (' + capitalize(state.frosty.ramCleanMode || 'safe') + ' mode)';
+            ramOff.className = 'c-amber';
+          }
+        }
+
+        document.getElementById('rowFrostyDoze').style.display = fInst ? 'flex' : 'none';
+        document.getElementById('rowFrostyRam').style.display = fInst ? 'flex' : 'none';
+        document.getElementById('rowFrostyPatch').style.display = fInst ? 'flex' : 'none';
+
+        document.getElementById('tgAndroidDoze').checked = isAndroidExempt(app);
+        document.getElementById('tgFrostyDoze').checked = app.fd === 1;
+        document.getElementById('tgFrostyRam').checked = app.fr === 1;
+        document.getElementById('tgFrostyPatch').checked = app.fp === 1;
+
+        var alreadyFull = isAndroidExempt(app) && (!fInst || (app.fd === 1 && app.fr === 1 && app.fp === 0));
+        var pBtn = document.getElementById('protectAllBtn');
+        pBtn.textContent = alreadyFull ? '✓ Fully Protected for Overnight' : 'Protect Overnight (1-Tap)';
+        pBtn.disabled = state.busy;
+
+        document.querySelectorAll('#bucketGrid .bucket-btn').forEach(function (btn) {
+          btn.classList.toggle('active', Number(btn.dataset.val) === app.b);
+        });
+      }
+
+      async function runAction(action, pkg, val) {
+        if (state.busy) return;
+        state.busy = true;
+        document.getElementById('protectAllBtn').disabled = true;
+
+        var app = state.apps.find(function (a) { return a.p === pkg; });
+        if (!app) { state.busy = false; return; }
+
+        if (state.demo) {
+          if (action === 'android_doze') { app.aw = val === 'on' ? 1 : 0; app.b = val === 'on' ? 5 : 20; }
+          if (action === 'frosty_doze') { app.fd = val === 'on' ? 1 : 0; if (val === 'on') app.fp = 0; }
+          if (action === 'frosty_ram') app.fr = val === 'on' ? 1 : 0;
+          if (action === 'frosty_patch') { app.fp = val === 'on' ? 1 : 0; if (val === 'on') { app.fd = 0; app.aw = 0; } }
+          if (action === 'bucket') {
+            var map = { active: 10, working_set: 20, frequent: 30, rare: 40, restricted: 50 };
+            app.b = map[val] || app.b;
+          }
+          if (action === 'protect_all') { app.aw = 1; app.fd = 1; app.fr = 1; app.fp = 0; app.b = 5; }
+          app.verdict = computeVerdict(app);
+          state.busy = false;
+          renderStats();
+          renderList();
+          renderSheet(app);
+          showToast('Updated (Demo Mode)');
+          return;
+        }
+
+        var cmd = 'sh ' + MOD_DIR + '/scripts/action.sh ' + action + ' ' + pkg + (val ? ' ' + val : '');
+        var res = await runCommand(cmd, 10000);
+        state.busy = false;
+
+        if (res.errno !== 0 || !res.stdout) {
+          showToast('Action failed: ' + (res.stderr || 'error'));
+          renderSheet(app);
+          return;
+        }
+
+        try {
+          var out = JSON.parse(res.stdout.trim());
+          if (!out.ok) {
+            showToast('Failed: ' + (out.error || 'error'));
+            renderSheet(app);
+            return;
+          }
+          app.b = out.b;
+          app.aw = out.aw;
+          app.fd = out.fd;
+          app.fr = out.fr;
+          app.fp = out.fp;
+          app.verdict = computeVerdict(app);
+          renderStats();
+          renderList();
+          renderSheet(app);
+          showToast('Saved');
+        } catch (e) {
+          showToast('Error parsing action result');
+          renderSheet(app);
+        }
+      }
+
+      function capitalize(s) {
+        if (!s) return '';
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (m) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str);
+      }
+
+      // Event Wiring
+      document.getElementById('refreshBtn').addEventListener('click', loadData);
+
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var root = document.documentElement;
+        var cur = root.getAttribute('data-theme');
+        if (!cur) {
+          var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        } else {
+          root.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+        }
+      });
+
+      var searchInput = document.getElementById('searchInput');
+      var clearBtn = document.getElementById('clearSearch');
+      searchInput.addEventListener('input', function () {
+        state.query = searchInput.value;
+        clearBtn.classList.toggle('show', state.query.length > 0);
+        renderList();
+      });
+      clearBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        state.query = '';
+        clearBtn.classList.remove('show');
+        renderList();
+      });
+
+      document.getElementById('sysToggle').addEventListener('click', function () {
+        state.includeSystem = !state.includeSystem;
+        this.classList.toggle('active', state.includeSystem);
+        loadData();
+      });
+
+      function setFilter(f) {
+        state.filter = f;
+        document.querySelectorAll('#filterChips .chip').forEach(function (c) {
+          c.classList.toggle('active', c.dataset.filter === f);
+        });
+        document.querySelectorAll('.stat-tile').forEach(function (t) {
+          t.classList.toggle('active', t.dataset.filter === f);
+        });
+        renderList();
+      }
+
+      document.getElementById('filterChips').addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (chip) setFilter(chip.dataset.filter);
+      });
+
+      document.querySelector('.stats-row').addEventListener('click', function (e) {
+        var tile = e.target.closest('.stat-tile');
+        if (tile) {
+          var f = tile.dataset.filter;
+          setFilter(state.filter === f ? 'all' : f);
+        }
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', function () {
+        state.sort = this.value;
+        renderList();
+      });
+
+      document.getElementById('appList').addEventListener('click', function (e) {
+        var card = e.target.closest('.app-card');
+        if (card) openSheet(card.dataset.pkg);
+      });
+
+      document.getElementById('backdrop').addEventListener('click', closeSheet);
+
+      document.getElementById('protectAllBtn').addEventListener('click', function () {
+        if (state.selectedPkg) runAction('protect_all', state.selectedPkg);
+      });
+
+      document.getElementById('tgAndroidDoze').addEventListener('change', function () {
+        if (state.selectedPkg) runAction('android_doze', state.selectedPkg, this.checked ? 'on' : 'off');
+      });
+      document.getElementById('tgFrostyDoze').addEventListener('change', function () {
+        if (state.selectedPkg) runAction('frosty_doze', state.selectedPkg, this.checked ? 'on' : 'off');
+      });
+      document.getElementById('tgFrostyRam').addEventListener('change', function () {
+        if (state.selectedPkg) runAction('frosty_ram', state.selectedPkg, this.checked ? 'on' : 'off');
+      });
+      document.getElementById('tgFrostyPatch').addEventListener('change', function () {
+        if (state.selectedPkg) runAction('frosty_patch', state.selectedPkg, this.checked ? 'on' : 'off');
+      });
+
+      document.getElementById('bucketGrid').addEventListener('click', function (e) {
+        var btn = e.target.closest('.bucket-btn');
+        if (btn && state.selectedPkg) {
+          runAction('bucket', state.selectedPkg, btn.dataset.bucket);
+        }
+      });
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>
