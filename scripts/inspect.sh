@@ -87,6 +87,7 @@ else
 fi
 
 am get-standby-bucket 2>/dev/null | tr -d '\r' > "$WORK/buckets.txt"
+cmd appops query-op --user 0 RUN_ANY_IN_BACKGROUND ignore 2>/dev/null | tr -d '\r' > "$WORK/br.txt"
 dumpsys deviceidle whitelist 2>/dev/null | tr -d '\r' > "$WORK/aw.txt"
 dumpsys deviceidle 2>/dev/null | tr -d '\r' | awk '/^  Idling history:/{flag=1;next} /^  [A-Z]/{flag=0} flag{print}' | tail -n 30 > "$WORK/history.txt"
 
@@ -126,6 +127,7 @@ awk \
     -v f_fd="$WORK/fd.txt" \
     -v f_fr="$WORK/fr.txt" \
     -v f_fp="$WORK/fp.txt" \
+    -v f_br="$WORK/br.txt" \
     -v f_dr="$WORK/dr.txt" \
     -v f_hist="$WORK/history.txt" \
 '
@@ -182,6 +184,7 @@ BEGIN {
     load_list(f_fd, fd)
     load_list(f_fr, fr)
     load_list(f_fp, fp)
+    load_list(f_br, br)
 
     # 4. Frosty runtime deep_doze_restricted.txt: "pkg 40"
     while ((getline line < f_dr) > 0) {
@@ -267,8 +270,9 @@ BEGIN {
         r = (p in fr) ? 1 : 0
         fpv = (p in fp) ? 1 : 0
         drv = (p in dr) ? 1 : 0
+        brv = (p in br) ? 1 : 0
         if (i > 1) printf ","
-        printf "{\"p\":\"%s\",\"s\":%d,\"b\":%d,\"aw\":%d,\"fd\":%d,\"fr\":%d,\"fp\":%d,\"dr\":%d}", p, issys[p], b, a, d, r, fpv, drv
+        printf "{\"p\":\"%s\",\"s\":%d,\"b\":%d,\"aw\":%d,\"fd\":%d,\"fr\":%d,\"fp\":%d,\"dr\":%d,\"br\":%d}", p, issys[p], b, a, d, r, fpv, drv, brv
     }
     printf "]}\n"
 }

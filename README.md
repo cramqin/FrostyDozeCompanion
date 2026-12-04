@@ -30,11 +30,12 @@ Inspect every installed app's **Standby Bucket**, **Android Doze exemption**, **
 - **Zero-Battery Doze History Timeline:**
   - Reads Android's built-in `dumpsys deviceidle` `Idling history` on-demand (0% background battery) to show Deep/Light Doze transitions, maintenance windows, relative times, and wake reasons.
 - **One-Tap & Multi-Select Batch Actions:**
-  - **Multi-Select Mode:** Tap **Select** (or long-press any app card) to select multiple apps and batch-apply any **Preset**, **Bucket 45 (Restricted)**, **Bucket 40 (Rare)**, **Bucket 10 (Active)**, **Frosty Doze WL**, or **RAM Safe** in one shot.
-  - **Quick Presets (single & multi-select):** *Protect Overnight*, *Notifications Only* (pushes arrive, RAM may be freed), *Keep Alive* (stays in RAM, no Android exemption), *Max Battery Saver* (doze-patched + Restricted bucket), *Reset to Default*. The active preset is highlighted.
+  - **Multi-Select Mode:** Tap **Select** (or long-press any app card) to select multiple apps and batch-apply any **Preset**, **Force Restrict BG** / **Allow BG**, **Frosty Doze WL**, or **RAM Safe** in one shot.
+  - **Quick Presets (single & multi-select):** *Protect Overnight*, *Notifications Only* (pushes arrive, RAM may be freed), *Keep Alive* (stays in RAM, no Android exemption), *Max Battery Saver* (doze-patched + Force Restrict Background), *Reset to Default*. The active preset is highlighted.
   - **Live Doze History:** auto-refreshes every 5s only while the history sheet is open — zero cost when closed.
   - **Protect Overnight preset:** Adds app to Android Doze whitelist, Frosty `doze_whitelist.txt`, Frosty `ram_clean_whitelist.txt`, removes from `doze_patches.txt`, and sets bucket to `active`.
-  - Individual toggles for Android Doze, Frosty Doze, Frosty RAM Cleaner, Frosty Force Doze, and Android Standby Bucket (`10`–`45`). Setting Frequent/Rare/Restricted also removes the Android doze exemption (it would pin the app to bucket 5). Buckets are temporary hints: Android re-evaluates them when you use the app..
+  - Individual toggles for Android Doze, Frosty Doze, Frosty RAM Cleaner, Frosty Force Doze, and **Force Restrict Background** (`appops RUN_ANY_IN_BACKGROUND ignore` — the reliable, persistent way to restrict an app; same as Android's "Restricted" battery mode).
+  - **Standby Bucket is read-only** (Android re-evaluates buckets itself, so manual changes are unreliable). It is shown with plain-English explanations.
 
 ## Installation
 

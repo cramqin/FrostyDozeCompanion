@@ -1154,9 +1154,8 @@
       <button class="batch-btn " data-sub="preset" data-val="keepalive">Keep Alive</button>
       <button class="batch-btn b-red" data-sub="preset" data-val="maxsave">Max Saver</button>
       <button class="batch-btn " data-sub="preset" data-val="default">Reset</button>
-      <button class="batch-btn b-red" data-sub="bucket" data-val="restricted">Bucket 45 (Restricted)</button>
-      <button class="batch-btn b-amber" data-sub="bucket" data-val="rare">Bucket 40 (Rare)</button>
-      <button class="batch-btn b-blue" data-sub="bucket" data-val="active">Bucket 10 (Active)</button>
+      <button class="batch-btn b-red" data-sub="bg_restrict" data-val="on">Force Restrict BG</button>
+      <button class="batch-btn b-blue" data-sub="bg_restrict" data-val="off">Allow BG</button>
       <button class="batch-btn b-green" data-frosty="1" data-sub="frosty_doze" data-val="on">+ Frosty Doze WL</button>
       <button class="batch-btn b-purple" data-frosty="1" data-sub="frosty_ram" data-val="on">+ RAM Safe</button>
     </div>
@@ -1226,6 +1225,16 @@
           <span class="slider"></span>
         </label>
       </div>
+      <div class="toggle-row" id="rowBgRestrict">
+        <div class="toggle-info">
+          <div class="toggle-title">Force Restrict Background</div>
+          <div class="toggle-desc">Blocks background activity (Android "Restricted" battery mode). Reliable, persists until you turn it off. Notifications may be delayed.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="tgBgRestrict" />
+          <span class="slider"></span>
+        </label>
+      </div>
       <div class="toggle-row" id="rowFrostyPatch">
         <div class="toggle-info">
           <div class="toggle-title">Frosty Force Doze Patch</div>
@@ -1239,10 +1248,10 @@
     </div>
 
     <div class="section-head-row">
-      <div class="section-label">Android Standby Bucket</div>
+      <div class="section-label">Current Standby Bucket (read-only)</div>
       <button class="link-btn" id="sheetGuideBtn">What are buckets?</button>
     </div>
-    <div class="bucket-grid" id="bucketGrid">
+    <div class="bucket-grid" id="bucketGrid" style="pointer-events:none">
       <button class="bucket-btn" data-bucket="active" data-val="10">10<span>Active</span></button>
       <button class="bucket-btn" data-bucket="working_set" data-val="20">20<span>Working</span></button>
       <button class="bucket-btn" data-bucket="frequent" data-val="30">30<span>Frequent</span></button>
@@ -1464,7 +1473,7 @@
       }
       function applyPresetDemo(app, id) {
         var v = presetVals(id); if (!v) return;
-        app.aw = v[0]; app.fd = v[1]; app.fr = v[2]; app.fp = v[3]; app.b = v[4];
+        app.aw = v[0]; app.fd = v[1]; app.fr = v[2]; app.fp = v[3]; app.b = v[4]; app.br = id === 'maxsave' ? 1 : 0;
       }
       function presetMatches(app, id) {
         var v = presetVals(id), inst = state.frosty && state.frosty.installed;
@@ -1934,7 +1943,7 @@
             if (!app) return;
             if (sub === 'protect_all') applyPresetDemo(app, 'overnight');
             if (sub === 'preset') applyPresetDemo(app, val);
-            if (sub === 'bucket') app.b = bMap[val] || app.b;
+            if (sub === 'bg_restrict') app.br = val === 'on' ? 1 : 0;
             if (sub === 'frosty_doze') { app.fd = val === 'on' ? 1 : 0; if (val === 'on') app.fp = 0; }
             if (sub === 'frosty_ram') app.fr = val === 'on' ? 1 : 0;
             app.verdict = computeVerdict(app);
@@ -2110,6 +2119,7 @@
         document.getElementById('tgFrostyDoze').checked = app.fd === 1;
         document.getElementById('tgFrostyRam').checked = app.fr === 1;
         document.getElementById('tgFrostyPatch').checked = app.fp === 1;
+        document.getElementById('tgBgRestrict').checked = app.br === 1;
 
         renderPresetGrid(app);
 
@@ -2131,6 +2141,7 @@
           if (action === 'android_doze') { app.aw = val === 'on' ? 1 : 0; app.b = val === 'on' ? 5 : 20; }
           if (action === 'frosty_doze') { app.fd = val === 'on' ? 1 : 0; if (val === 'on') app.fp = 0; }
           if (action === 'frosty_ram') app.fr = val === 'on' ? 1 : 0;
+          if (action === 'bg_restrict') app.br = val === 'on' ? 1 : 0;
           if (action === 'frosty_patch') { app.fp = val === 'on' ? 1 : 0; if (val === 'on') { app.fd = 0; app.aw = 0; } }
           if (action === 'bucket') {
             var map = { active: 10, working_set: 20, frequent: 30, rare: 40, restricted: 45 };
@@ -2344,6 +2355,9 @@
       });
       document.getElementById('tgFrostyRam').addEventListener('change', function () {
         if (state.selectedPkg) runAction('frosty_ram', state.selectedPkg, this.checked ? 'on' : 'off');
+      });
+      document.getElementById('tgBgRestrict').addEventListener('change', function () {
+        if (state.selectedPkg) runAction('bg_restrict', state.selectedPkg, this.checked ? 'on' : 'off');
       });
       document.getElementById('tgFrostyPatch').addEventListener('change', function () {
         if (state.selectedPkg) runAction('frosty_patch', state.selectedPkg, this.checked ? 'on' : 'off');

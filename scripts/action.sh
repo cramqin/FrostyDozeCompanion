@@ -5,6 +5,7 @@
 #   sh action.sh frosty_doze  <pkg> <on|off>
 #   sh action.sh frosty_ram   <pkg> <on|off>
 #   sh action.sh frosty_patch <pkg> <on|off>
+#   sh action.sh bg_restrict  <pkg> <on|off>   (appops RUN_ANY_IN_BACKGROUND)
 #   sh action.sh bucket       <pkg> <active|working_set|frequent|rare|restricted>
 #   sh action.sh protect_all  <pkg>
 #   sh action.sh preset       <pkg> <overnight|notify|keepalive|maxsave|default>
@@ -90,6 +91,13 @@ apply_one() {
                 return 2
             fi
             ;;
+        bg_restrict)
+            case "$val" in
+                on) cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1 ;;
+                off) cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1 ;;
+                *) return 4 ;;
+            esac
+            ;;
         bucket)
             case "$val" in
                 active|working_set|frequent|rare|restricted)
@@ -114,6 +122,7 @@ apply_one() {
             # Frosty-specific steps are skipped when Frosty is not installed
             case "$val" in
                 overnight)
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
                     # Full protection: runs freely while screen is off
                     dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1
                     am set-standby-bucket "$pkg" active >/dev/null 2>&1
@@ -124,6 +133,7 @@ apply_one() {
                     fi
                     ;;
                 notify)
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
                     # Gets pushes/jobs on time but can still be RAM-cleaned
                     dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1
                     am set-standby-bucket "$pkg" active >/dev/null 2>&1
@@ -134,6 +144,7 @@ apply_one() {
                     fi
                     ;;
                 keepalive)
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
                     # Never force-stopped, but still subject to normal Doze
                     dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
                     if [ -d "$FROSTY_CFG" ]; then
@@ -144,6 +155,7 @@ apply_one() {
                     am set-standby-bucket "$pkg" working_set >/dev/null 2>&1
                     ;;
                 maxsave)
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
                     # Maximum battery saving: no exemptions, strictest bucket
                     dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
                     if [ -d "$FROSTY_CFG" ]; then
@@ -154,6 +166,7 @@ apply_one() {
                     am set-standby-bucket "$pkg" restricted >/dev/null 2>&1
                     ;;
                 default)
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
                     # Remove all custom protections; let Android decide
                     dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
                     if [ -d "$FROSTY_CFG" ]; then
