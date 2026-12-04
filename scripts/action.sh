@@ -230,6 +230,172 @@ apply_one() {
     return 0
 }
 
+
+# Export mode: sh action.sh export [file_path]
+if [ "$ACTION" = "export" ]; then
+    OUT_FILE="${2:-/storage/emulated/0/Download/DozeScope-backup.json}"
+    OUT_DIR=$(dirname "$OUT_FILE")
+    mkdir -p "$OUT_DIR" 2>/dev/null
+    WORK="/data/local/tmp/dozescope_exp_$$"
+    mkdir -p "$WORK"
+
+    dumpsys deviceidle whitelist 2>/dev/null | tr -d '\r' | awk -F',' '/^user,/{print $2}' > "$WORK/aw.txt"
+    cmd appops query-op --user 0 RUN_ANY_IN_BACKGROUND ignore 2>/dev/null | tr -d '\r' > "$WORK/br.txt"
+    content query --uri content://com.miui.powerkeeper.configure/userTable --projection pkgName:bgControl --where "userId=0" 2>/dev/null | tr -d '\r' > "$WORK/mc.txt"
+
+    if [ -d "$FROSTY_CFG" ]; then
+        cat "$FROSTY_CFG/doze_whitelist.txt" 2>/dev/null | tr -d '\r' > "$WORK/fd.txt"
+        cat "$FROSTY_CFG/ram_clean_whitelist.txt" 2>/dev/null | tr -d '\r' > "$WORK/fr.txt"
+        cat "$FROSTY_CFG/doze_patches.txt" 2>/dev/null | tr -d '\r' > "$WORK/fp.txt"
+    else
+        : > "$WORK/fd.txt"; : > "$WORK/fr.txt"; : > "$WORK/fp.txt"
+    fi
+
+    TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "")
+    awk -v ts="$TS" -v f_aw="$WORK/aw.txt" -v f_br="$WORK/br.txt" -v f_mc="$WORK/mc.txt" -v f_fd="$WORK/fd.txt" -v f_fr="$WORK/fr.txt" -v f_fp="$WORK/fp.txt" '
+    function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+    function read_arr(path, arr,   line, n) {
+        n = 0
+        while ((getline line < path) > 0) {
+            sub(/#.*/, "", line)
+            line = trim(line)
+            if (line != "") arr[++n] = line
+        }
+        close(path)
+        return n
+    }
+    function emit_arr(name, arr, n,   i) {
+        printf "  \"%s\": [", name
+        for (i = 1; i <= n; i++) {
+            if (i > 1) printf ","
+            printf "\"%s\"", arr[i]
+        }
+        printf "]"
+    }
+    BEGIN {
+        n_aw = read_arr(f_aw, aw)
+        n_br = read_arr(f_br, br)
+        n_fd = read_arr(f_fd, fd)
+        n_fr = read_arr(f_fr, fr)
+        n_fp = read_arr(f_fp, fp)
+        n_mc = 0
+        while ((getline line < f_mc) > 0) {
+            if (match(line, /pkgName=[^, ]+/)) {
+                mp = substr(line, RSTART+8, RLENGTH-8)
+                if (match(line, /bgControl=[^, ]+/)) {
+                    mb = substr(line, RSTART+10, RLENGTH-10)
+                    if (mb != "" && mb != "miuiAuto") {
+                        mc_p[++n_mc] = mp
+                        mc_v[n_mc] = mb
+                    }
+                }
+            }
+        }
+        close(f_mc)
+
+        printf "{\n"
+        printf "  \"version\": 1,\n"
+        printf "  \"exportedAt\": \"%s\",\n", ts
+        emit_arr("aw", aw, n_aw); printf ",\n"
+        emit_arr("br", br, n_br); printf ",\n"
+        emit_arr("fd", fd, n_fd); printf ",\n"
+        emit_arr("fr", fr, n_fr); printf ",\n"
+        emit_arr("fp", fp, n_fp); printf ",\n"
+        printf "  \"mc\": {"
+        for (i = 1; i <= n_mc; i++) {
+            if (i > 1) printf ","
+            printf "\"%s\":\"%s\"", mc_p[i], mc_v[i]
+        }
+        printf "}\n"
+        printf "}\n"
+    }' > "$OUT_FILE"
+    RC=$?
+    TOTAL=$(grep -o '"[a-zA-Z0-9._-]*"' "$OUT_FILE" 2>/dev/null | wc -l)
+    rm -rf "$WORK"
+    if [ "$RC" -eq 0 ] && [ -s "$OUT_FILE" ]; then
+        printf '{"ok":true,"path":"%s"}
+' "$OUT_FILE"
+        exit 0
+    else
+        echo '{"ok":false,"error":"export_failed"}'
+        exit 1
+    fi
+fi
+
+# Import mode: sh action.sh import <file_path>
+if [ "$ACTION" = "import" ]; then
+    IN_FILE="${2:-/storage/emulated/0/Download/DozeScope-backup.json}"
+    if [ ! -f "$IN_FILE" ]; then
+        echo '{"ok":false,"error":"file_not_found"}'
+        exit 1
+    fi
+    WORK="/data/local/tmp/dozescope_imp_$$"
+    mkdir -p "$WORK"
+    pm list packages 2>/dev/null | tr -d '\r' | sed 's/^package://' > "$WORK/installed.txt"
+
+    # Parse JSON sections into simple line-oriented ops: "<type> <pkg> [val]"
+    awk '
+    {
+        txt = txt " " $0
+    }
+    END {
+        gsub(/[\r\n]/, " ", txt)
+        # Extract string arrays: aw, br, fd, fr, fp
+        split("aw br fd fr fp", keys, " ")
+        for (k in keys) {
+            key = keys[k]
+            pat = "\"" key "\"[[:space:]]*:[[:space:]]*\\[[^\\]]*\\]"
+            if (match(txt, pat)) {
+                seg = substr(txt, RSTART, RLENGTH)
+                sub(/^[^\[]*\[/, "", seg)
+                sub(/\].*$/, "", seg)
+                n = split(seg, items, ",")
+                for (i = 1; i <= n; i++) {
+                    gsub(/[^a-zA-Z0-9._-]/, "", items[i])
+                    if (items[i] != "") print key " " items[i]
+                }
+            }
+        }
+        # Extract mc object
+        if (match(txt, /"mc"[[:space:]]*:[[:space:]]*\{[^}]*\}/)) {
+            seg = substr(txt, RSTART, RLENGTH)
+            sub(/^[^\{]*\{/, "", seg)
+            sub(/\}.*$/, "", seg)
+            n = split(seg, pairs, ",")
+            for (i = 1; i <= n; i++) {
+                if (split(pairs[i], kv, ":") == 2) {
+                    gsub(/[^a-zA-Z0-9._-]/, "", kv[1])
+                    gsub(/[^a-zA-Z0-9._-]/, "", kv[2])
+                    if (kv[1] != "" && kv[2] != "") print "mc " kv[1] " " kv[2]
+                }
+            }
+        }
+    }' "$IN_FILE" > "$WORK/ops.txt"
+
+    APPLIED=0
+    SKIPPED=0
+    while read -r op pkg val; do
+        [ -z "$pkg" ] && continue
+        if ! grep -Fxq "$pkg" "$WORK/installed.txt" 2>/dev/null; then
+            SKIPPED=$((SKIPPED + 1))
+            continue
+        fi
+        case "$op" in
+            aw) dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1; APPLIED=$((APPLIED + 1)) ;;
+            br) cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1; APPLIED=$((APPLIED + 1)) ;;
+            mc) set_hyperos_bg "$pkg" "$val"; APPLIED=$((APPLIED + 1)) ;;
+            fd) [ -d "$FROSTY_CFG" ] && list_add "$FROSTY_CFG/doze_whitelist.txt" "$pkg"; APPLIED=$((APPLIED + 1)) ;;
+            fr) [ -d "$FROSTY_CFG" ] && list_add "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"; APPLIED=$((APPLIED + 1)) ;;
+            fp) [ -d "$FROSTY_CFG" ] && list_add "$FROSTY_CFG/doze_patches.txt" "$pkg"; APPLIED=$((APPLIED + 1)) ;;
+        esac
+    done < "$WORK/ops.txt"
+
+    rm -rf "$WORK"
+    printf '{"ok":true,"applied":%d,"skipped":%d}
+' "$APPLIED" "$SKIPPED"
+    exit 0
+fi
+
 # Batch mode: sh action.sh batch <subaction> <val_or_dash> <pkg1> [pkg2 ...]
 if [ "$ACTION" = "batch" ]; then
     SUB="$2"

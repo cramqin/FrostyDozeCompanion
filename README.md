@@ -27,7 +27,9 @@ Inspect every installed app's **Standby Bucket**, **Android Doze exemption**, **
   - Filter chips: `All`, `Protected`, `Partial`, `Normal`, `Will Doze`, `RAM Safe`, `RAM Cleanable`, `Bucket 40+`
 - **Built-in Standby Buckets Guide:**
   - Plain-English explanations for Buckets `5` (Exempted) through `45` (Restricted) accessible from the header and inside each app's detail sheet.
-- **Zero-Battery Doze History Timeline:**
+- **Backup & Restore (Import / Export):**
+  - Export or import your Android Doze whitelist, HyperOS battery modes, background restrictions, and Frosty lists (`doze_whitelist.txt`, `ram_clean_whitelist.txt`, `doze_patches.txt`) to `/storage/emulated/0/Download/DozeScope-backup.json`, pick a `.json` file, or paste JSON directly.
+- **Zero-Battery Doze History Timeline:
   - Reads Android's built-in `dumpsys deviceidle` `Idling history` on-demand (0% background battery) to show Deep/Light Doze transitions, maintenance windows, relative times, and wake reasons.
 - **One-Tap Presets:**
   - **Quick Presets (mapped to HyperOS Battery details):** *Protect Overnight* (No restrictions + Android/Frosty Doze & RAM whitelists), *Battery Saver* (HyperOS default `miuiAuto`), *Max Battery Saver* (Close apps after 10 min inactivity `restrictBg`), *Force Restrict* (Restrict background apps `noBg` + `RUN_ANY_IN_BACKGROUND ignore`), *Custom* (reveals manual whitelist toggles). The active preset is highlighted.
