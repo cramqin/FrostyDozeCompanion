@@ -332,15 +332,57 @@ if [ "$ACTION" = "import" ]; then
     WORK="/data/local/tmp/dozescope_imp_$$"
     mkdir -p "$WORK"
     pm list packages 2>/dev/null | tr -d '\r' | sed 's/^package://' > "$WORK/installed.txt"
+    dumpsys deviceidle whitelist 2>/dev/null | tr -d '\r' | awk -F',' '/^user,/{print $2}' > "$WORK/cur_aw.txt"
+    cmd appops query-op --user 0 RUN_ANY_IN_BACKGROUND ignore 2>/dev/null | tr -d '\r' > "$WORK/cur_br.txt"
+    content query --uri content://com.miui.powerkeeper.configure/userTable --projection pkgName:bgControl --where "userId=0" 2>/dev/null | tr -d '\r' > "$WORK/cur_mc.txt"
 
-    # Parse JSON sections into simple line-oriented ops: "<type> <pkg> [val]"
-    awk '
-    {
-        txt = txt " " $0
+    if [ -d "$FROSTY_CFG" ]; then
+        cat "$FROSTY_CFG/doze_whitelist.txt" 2>/dev/null | tr -d '\r' > "$WORK/cur_fd.txt"
+        cat "$FROSTY_CFG/ram_clean_whitelist.txt" 2>/dev/null | tr -d '\r' > "$WORK/cur_fr.txt"
+        cat "$FROSTY_CFG/doze_patches.txt" 2>/dev/null | tr -d '\r' > "$WORK/cur_fp.txt"
+    else
+        : > "$WORK/cur_fd.txt"; : > "$WORK/cur_fr.txt"; : > "$WORK/cur_fp.txt"
+    fi
+
+    # Parse JSON and diff against current state in a single awk pass
+    awk -v f_inst="$WORK/installed.txt" -v f_aw="$WORK/cur_aw.txt" -v f_br="$WORK/cur_br.txt" -v f_mc="$WORK/cur_mc.txt" \
+        -v f_fd="$WORK/cur_fd.txt" -v f_fr="$WORK/cur_fr.txt" -v f_fp="$WORK/cur_fp.txt" -v out_dir="$WORK" '
+    function load_set(path, arr,   line) {
+        while ((getline line < path) > 0) {
+            sub(/#.*/, "", line)
+            gsub(/^[ \t]+|[ \t]+$/, "", line)
+            if (line != "") arr[line] = 1
+        }
+        close(path)
     }
+    BEGIN {
+        load_set(f_inst, inst)
+        load_set(f_aw, c_aw)
+        load_set(f_br, c_br)
+        load_set(f_fd, c_fd)
+        load_set(f_fr, c_fr)
+        load_set(f_fp, c_fp)
+        while ((getline line < f_mc) > 0) {
+            if (match(line, /pkgName=[^, ]+/)) {
+                mp = substr(line, RSTART+8, RLENGTH-8)
+                c_mc_has[mp] = 1
+                if (match(line, /bgControl=[^, ]+/)) {
+                    c_mc[mp] = substr(line, RSTART+10, RLENGTH-10)
+                }
+            }
+        }
+        close(f_mc)
+    }
+    { txt = txt " " $0 }
     END {
         gsub(/[\r\n]/, " ", txt)
-        # Extract string arrays: aw, br, fd, fr, fp
+        applied = 0; skipped = 0
+        f_ops = out_dir "/ops.txt"
+        f_aw_add = out_dir "/aw_add.txt"
+        f_fd_add = out_dir "/fd_add.txt"
+        f_fr_add = out_dir "/fr_add.txt"
+        f_fp_add = out_dir "/fp_add.txt"
+
         split("aw br fd fr fp", keys, " ")
         for (k in keys) {
             key = keys[k]
@@ -352,11 +394,18 @@ if [ "$ACTION" = "import" ]; then
                 n = split(seg, items, ",")
                 for (i = 1; i <= n; i++) {
                     gsub(/[^a-zA-Z0-9._-]/, "", items[i])
-                    if (items[i] != "") print key " " items[i]
+                    p = items[i]
+                    if (p == "") continue
+                    if (!(p in inst)) { skipped++; continue }
+                    applied++
+                    if (key == "aw") { if (!(p in c_aw)) print "+" p > f_aw_add }
+                    else if (key == "br") { if (!(p in c_br)) print "br " p > f_ops }
+                    else if (key == "fd") { if (!(p in c_fd)) print p > f_fd_add }
+                    else if (key == "fr") { if (!(p in c_fr)) print p > f_fr_add }
+                    else if (key == "fp") { if (!(p in c_fp)) print p > f_fp_add }
                 }
             }
         }
-        # Extract mc object
         if (match(txt, /"mc"[[:space:]]*:[[:space:]]*\{[^}]*\}/)) {
             seg = substr(txt, RSTART, RLENGTH)
             sub(/^[^\{]*\{/, "", seg)
@@ -366,33 +415,52 @@ if [ "$ACTION" = "import" ]; then
                 if (split(pairs[i], kv, ":") == 2) {
                     gsub(/[^a-zA-Z0-9._-]/, "", kv[1])
                     gsub(/[^a-zA-Z0-9._-]/, "", kv[2])
-                    if (kv[1] != "" && kv[2] != "") print "mc " kv[1] " " kv[2]
+                    p = kv[1]; v = kv[2]
+                    if (p == "" || v == "") continue
+                    if (!(p in inst)) { skipped++; continue }
+                    applied++
+                    if (c_mc[p] != v) print "mc " p " " v " " (c_mc_has[p] ? 1 : 0) > f_ops
                 }
             }
         }
-    }' "$IN_FILE" > "$WORK/ops.txt"
+        printf "%d %d\n", applied, skipped > (out_dir "/counts.txt")
+    }' "$IN_FILE"
 
-    APPLIED=0
-    SKIPPED=0
-    while read -r op pkg val; do
-        [ -z "$pkg" ] && continue
-        if ! grep -Fxq "$pkg" "$WORK/installed.txt" 2>/dev/null; then
-            SKIPPED=$((SKIPPED + 1))
-            continue
-        fi
-        case "$op" in
-            aw) dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1; APPLIED=$((APPLIED + 1)) ;;
-            br) cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1; APPLIED=$((APPLIED + 1)) ;;
-            mc) set_hyperos_bg "$pkg" "$val"; APPLIED=$((APPLIED + 1)) ;;
-            fd) [ -d "$FROSTY_CFG" ] && list_add "$FROSTY_CFG/doze_whitelist.txt" "$pkg"; APPLIED=$((APPLIED + 1)) ;;
-            fr) [ -d "$FROSTY_CFG" ] && list_add "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"; APPLIED=$((APPLIED + 1)) ;;
-            fp) [ -d "$FROSTY_CFG" ] && list_add "$FROSTY_CFG/doze_patches.txt" "$pkg"; APPLIED=$((APPLIED + 1)) ;;
-        esac
-    done < "$WORK/ops.txt"
+    if [ -s "$WORK/aw_add.txt" ]; then
+        dumpsys deviceidle whitelist $(tr '\n' ' ' < "$WORK/aw_add.txt") >/dev/null 2>&1
+    fi
+    if [ -d "$FROSTY_CFG" ]; then
+        [ -s "$WORK/fd_add.txt" ] && cat "$WORK/fd_add.txt" >> "$FROSTY_CFG/doze_whitelist.txt"
+        [ -s "$WORK/fr_add.txt" ] && cat "$WORK/fr_add.txt" >> "$FROSTY_CFG/ram_clean_whitelist.txt"
+        [ -s "$WORK/fp_add.txt" ] && cat "$WORK/fp_add.txt" >> "$FROSTY_CFG/doze_patches.txt"
+    fi
+    if [ -s "$WORK/ops.txt" ]; then
+        _uri="content://com.miui.powerkeeper.configure/userTable"
+        while read -r op pkg val has_row; do
+            case "$op" in
+                br) cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1 ;;
+                mc)
+                    if [ "$val" = "restrictBg" ]; then
+                        if [ "$has_row" = "1" ]; then
+                            content update --uri "$_uri" --where "pkgName='$pkg' AND userId=0" --bind "bgControl:s:$val" --bind "bgDelayMin:i:10" >/dev/null 2>&1
+                        else
+                            content insert --uri "$_uri" --bind "userId:i:0" --bind "pkgName:s:$pkg" --bind "bgControl:s:$val" --bind "bgDelayMin:i:10" >/dev/null 2>&1
+                        fi
+                    else
+                        if [ "$has_row" = "1" ]; then
+                            content update --uri "$_uri" --where "pkgName='$pkg' AND userId=0" --bind "bgControl:s:$val" >/dev/null 2>&1
+                        else
+                            content insert --uri "$_uri" --bind "userId:i:0" --bind "pkgName:s:$pkg" --bind "bgControl:s:$val" >/dev/null 2>&1
+                        fi
+                    fi
+                    ;;
+            esac
+        done < "$WORK/ops.txt"
+    fi
 
+    read -r APPLIED SKIPPED < "$WORK/counts.txt"
     rm -rf "$WORK"
-    printf '{"ok":true,"applied":%d,"skipped":%d}
-' "$APPLIED" "$SKIPPED"
+    printf '{"ok":true,"applied":%d,"skipped":%d}\n' "${APPLIED:-0}" "${SKIPPED:-0}"
     exit 0
 fi
 

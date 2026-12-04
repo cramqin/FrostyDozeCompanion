@@ -2137,7 +2137,9 @@
         if (state.demo) { showToast('Imported (Demo Mode)'); return; }
         showToast('Importing...');
         var safePath = path.replace(/'/g, "'\\''");
-        var res = await runCommand("sh " + MOD_DIR + "/scripts/action.sh import '" + safePath + "'", 30000);
+        document.getElementById('importFileBtn').disabled = true; document.getElementById('importTextBtn').disabled = true; document.getElementById('exportFileBtn').disabled = true;
+        var res = await runCommand("sh " + MOD_DIR + "/scripts/action.sh import '" + safePath + "'", 120000);
+        document.getElementById('importFileBtn').disabled = false; document.getElementById('importTextBtn').disabled = false; document.getElementById('exportFileBtn').disabled = false;
         if (res.errno !== 0 || !res.stdout) { showToast('Import failed: ' + (res.stderr || 'err ' + res.errno)); return; }
         try {
           var out = JSON.parse(res.stdout.trim());

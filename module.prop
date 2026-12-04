@@ -1,7 +1,7 @@
 id=frosty_doze_companion
 name=DozeScope — Frosty Doze Companion
-version=v1.6.7
-versionCode=167
+version=v1.6.8
+versionCode=168
 author=cramqin
 description=Zero-daemon KernelSU WebUI companion for Frosty & Android Doze. Inspect per-app Standby Buckets, Android Doze exemptions, Frosty Doze & RAM Cleaner status, and toggle protections in one tap.
 webui=true
