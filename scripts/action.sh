@@ -168,6 +168,7 @@ apply_one() {
                 restrict)
                     dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
                     cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
+                    am set-standby-bucket "$pkg" restricted >/dev/null 2>&1
                     if [ -d "$FROSTY_CFG" ]; then
                         list_remove "$FROSTY_CFG/doze_whitelist.txt" "$pkg"
                         list_remove "$FROSTY_CFG/ram_clean_whitelist.txt" "$pkg"

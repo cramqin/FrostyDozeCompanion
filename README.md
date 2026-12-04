@@ -29,9 +29,8 @@ Inspect every installed app's **Standby Bucket**, **Android Doze exemption**, **
   - Plain-English explanations for Buckets `5` (Exempted) through `45` (Restricted) accessible from the header and inside each app's detail sheet.
 - **Zero-Battery Doze History Timeline:**
   - Reads Android's built-in `dumpsys deviceidle` `Idling history` on-demand (0% background battery) to show Deep/Light Doze transitions, maintenance windows, relative times, and wake reasons.
-- **One-Tap & Multi-Select Batch Actions:**
-  - **Multi-Select Mode:** Tap **Select** (or long-press any app card) to select multiple apps and batch-apply any **Preset**, **Force Restrict BG** / **Allow BG**, **Frosty Doze WL**, or **RAM Safe** in one shot.
-  - **Quick Presets (single & multi-select):** *Protect Overnight*, *Notifications Only* (pushes arrive, RAM may be freed), *Keep Alive* (stays in RAM, no Android exemption), *Max Battery Saver* (doze-patched + Force Restrict Background), *Force Restrict* (blocks background via `appops RUN_ANY_IN_BACKGROUND`, persistent), *Reset to Default*. The active preset is highlighted.
+- **One-Tap Presets:**
+  - **Quick Presets:** *Protect Overnight*, *Notifications Only* (pushes arrive, RAM may be freed), *Keep Alive* (stays in RAM, no Android exemption), *Max Battery Saver* (doze-patched + Force Restrict Background), *Force Restrict* (blocks background via `appops RUN_ANY_IN_BACKGROUND`, persistent), *Reset to Default*. The active preset is highlighted.
   - **Live Doze History:** auto-refreshes every 5s only while the history sheet is open — zero cost when closed.
   - **Protect Overnight preset:** Adds app to Android Doze whitelist, Frosty `doze_whitelist.txt`, Frosty `ram_clean_whitelist.txt`, removes from `doze_patches.txt`, and sets bucket to `active`.
   - Individual toggles for Android Doze, Frosty Doze, Frosty RAM Cleaner, Frosty Force Doze, and **Force Restrict Background** (`appops RUN_ANY_IN_BACKGROUND ignore` — the reliable, persistent way to restrict an app; same as Android's "Restricted" battery mode).
