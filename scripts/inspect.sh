@@ -88,6 +88,7 @@ fi
 
 am get-standby-bucket 2>/dev/null | tr -d '\r' > "$WORK/buckets.txt"
 dumpsys deviceidle whitelist 2>/dev/null | tr -d '\r' > "$WORK/aw.txt"
+dumpsys deviceidle 2>/dev/null | tr -d '\r' | awk '/^  Idling history:/{flag=1;next} /^  [A-Z]/{flag=0} flag{print}' | tail -n 30 > "$WORK/history.txt"
 
 if [ "$FROSTY_INSTALLED" -eq 1 ]; then
     cat "$FROSTY_DIR/config/doze_whitelist.txt" 2>/dev/null | tr -d '\r' > "$WORK/fd.txt"
@@ -126,10 +127,16 @@ awk \
     -v f_fr="$WORK/fr.txt" \
     -v f_fp="$WORK/fp.txt" \
     -v f_dr="$WORK/dr.txt" \
+    -v f_hist="$WORK/history.txt" \
 '
 function trim(s) {
     sub(/^[ \t]+/, "", s)
     sub(/[ \t]+$/, "", s)
+    return s
+}
+function jesc(s) {
+    gsub(/\\/, "\\\\", s)
+    gsub(/"/, "\\\"", s)
     return s
 }
 function load_list(path, arr,    line) {
@@ -205,6 +212,34 @@ BEGIN {
     }
     close(f_sys)
 
+    # 6. Built-in Android Idling history: "deep-idle: -16m16s229ms (reason)"
+    hcount = 0
+    while ((getline line < f_hist) > 0) {
+        line = trim(line)
+        cpos = index(line, ":")
+        if (cpos > 1) {
+            hst = trim(substr(line, 1, cpos - 1))
+            rest = trim(substr(line, cpos + 1))
+            hr = ""
+            p1 = index(rest, "(")
+            if (p1 > 0) {
+                ht = trim(substr(rest, 1, p1 - 1))
+                hr = substr(rest, p1 + 1)
+                sub(/\)[ \t]*$/, "", hr)
+                hr = trim(hr)
+            } else {
+                ht = rest
+            }
+            if (hst != "" && ht != "") {
+                hcount++
+                h_state[hcount] = hst
+                h_time[hcount] = ht
+                h_reason[hcount] = hr
+            }
+        }
+    }
+    close(f_hist)
+
     # Emit JSON
     printf "{"
     printf "\"device\":{\"model\":\"%s\",\"android\":\"%s\",\"deepState\":\"%s\",\"lightState\":\"%s\"},", model, android_ver, deep_state, light_state
@@ -215,6 +250,13 @@ BEGIN {
         (cad_en == 1 ? "true" : "false"), \
         (soo_en == 1 ? "true" : "false"), \
         ram_mode, ram_delay, ram_status, rest_cnt + 0
+
+    printf "\"history\":["
+    for (i = 1; i <= hcount; i++) {
+        if (i > 1) printf ","
+        printf "{\"s\":\"%s\",\"t\":\"%s\",\"r\":\"%s\"}", jesc(h_state[i]), jesc(h_time[i]), jesc(h_reason[i])
+    }
+    printf "],"
 
     printf "\"apps\":["
     for (i = 1; i <= count; i++) {

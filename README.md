@@ -27,6 +27,8 @@ Inspect every installed app's **Standby Bucket**, **Android Doze exemption**, **
   - Filter chips: `All`, `Protected`, `Partial`, `Normal`, `Will Doze`, `RAM Safe`, `RAM Cleanable`, `Bucket 40–50`
 - **Built-in Standby Buckets Guide:**
   - Plain-English explanations for Buckets `5` (Exempted) through `50` (Restricted) accessible from the header and inside each app's detail sheet.
+- **Zero-Battery Doze History Timeline:**
+  - Reads Android's built-in `dumpsys deviceidle` `Idling history` on-demand (0% background battery) to show Deep/Light Doze transitions, maintenance windows, relative times, and wake reasons.
 - **One-Tap Actions (Bottom Sheet):**
   - **Protect Overnight (1-Tap):** Adds app to Android Doze whitelist, Frosty `doze_whitelist.txt`, Frosty `ram_clean_whitelist.txt`, removes from `doze_patches.txt`, and sets bucket to `active`.
   - Individual toggles for Android Doze, Frosty Doze, Frosty RAM Cleaner, Frosty Force Doze, and Android Standby Bucket (`10`–`50`).
