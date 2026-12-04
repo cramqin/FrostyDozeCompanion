@@ -33,7 +33,7 @@ Inspect every installed app's **Standby Bucket**, **Android Doze exemption**, **
   - **Quick Presets (mapped to HyperOS Battery details):** *Protect Overnight* (No restrictions + Android/Frosty Doze & RAM whitelists), *Battery Saver* (HyperOS default `miuiAuto`), *Max Battery Saver* (Close apps after 10 min inactivity `restrictBg`), *Force Restrict* (Restrict background apps `noBg` + `RUN_ANY_IN_BACKGROUND ignore`), *Custom* (reveals manual whitelist toggles). The active preset is highlighted.
   - **Live Doze History:** auto-refreshes every 5s only while the history sheet is open — zero cost when closed.
   - **Protect Overnight preset:** Adds app to Android Doze whitelist, Frosty `doze_whitelist.txt`, Frosty `ram_clean_whitelist.txt`, removes from `doze_patches.txt`, and sets bucket to `active`.
-  - Individual toggles for Android Doze, Frosty Doze, and Frosty RAM Cleaner appear under **Custom**. **Frosty Force Doze Patch** (`doze_patches.txt`) stays directly togglable on Doze-exempted apps.
+  - Under **Custom**, you can pick the **Android / HyperOS Battery Mode** (*No Restrictions*, *Battery Saver*, *Close After 10m*, *Restrict BG*) independently alongside the Frosty Doze and Frosty RAM Cleaner toggles. **Frosty Force Doze Patch** (`doze_patches.txt`) stays directly togglable on Doze-exempted apps.
   - **Standby Bucket is read-only** (Android re-evaluates buckets itself, so manual changes are unreliable). It is shown with plain-English explanations.
 
 ## Installation

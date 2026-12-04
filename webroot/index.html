@@ -1096,16 +1096,13 @@
     <div id="customTogglesWrap" style="display:none">
     <div class="section-label">Protections &amp; Whitelists</div>
     <div class="toggle-list">
-      <div class="toggle-row">
-        <div class="toggle-info">
-          <div class="toggle-title">Android Doze Whitelist</div>
-          <div class="toggle-desc">Ignore battery optimizations (dumpsys deviceidle)</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="tgAndroidDoze" />
-          <span class="slider"></span>
-        </label>
-      </div>
+    <div class="section-label" style="margin-top:4px">Android / HyperOS Battery Mode</div>
+    <div class="preset-grid" id="batteryModeGrid">
+      <button class="preset-btn" data-mode="no_restrict"><span class="pt">No Restrictions</span><span class="pd">Ignore battery optimizations (dumpsys)</span></button>
+      <button class="preset-btn" data-mode="battery_saver"><span class="pt">Battery Saver</span><span class="pd">HyperOS default (standard Doze)</span></button>
+      <button class="preset-btn" data-mode="close_10m"><span class="pt">Close After 10m</span><span class="pd">Close after 10 min inactivity</span></button>
+      <button class="preset-btn" data-mode="restrict"><span class="pt">Restrict BG</span><span class="pd">Block background activity</span></button>
+    </div>
       <div class="toggle-row" id="rowFrostyDoze">
         <div class="toggle-info">
           <div class="toggle-title">Frosty Doze Whitelist</div>
@@ -1937,7 +1934,15 @@
         document.getElementById('rowFrostyRam').style.display = fInst ? 'flex' : 'none';
         document.getElementById('rowFrostyPatch').style.display = (fInst && (app.aw > 0 || app.fp === 1)) ? 'flex' : 'none';
 
-        document.getElementById('tgAndroidDoze').checked = isAndroidExempt(app);
+        var activeMode = 'battery_saver';
+        if (app.br || app.mc === 'noBg') activeMode = 'restrict';
+        else if (app.mc === 'restrictBg') activeMode = 'close_10m';
+        else if (isAndroidExempt(app) || app.mc === 'noRestrict') activeMode = 'no_restrict';
+        document.querySelectorAll('#batteryModeGrid .preset-btn').forEach(function (btn) {
+          var on = btn.dataset.mode === activeMode;
+          btn.classList.toggle('active', on);
+          btn.disabled = !!state.busy;
+        });
         document.getElementById('tgFrostyDoze').checked = app.fd === 1;
         document.getElementById('tgFrostyRam').checked = app.fr === 1;
         document.getElementById('tgFrostyPatch').checked = app.fp === 1;
@@ -1960,6 +1965,12 @@
 
         if (state.demo) {
           if (action === 'android_doze') { app.aw = val === 'on' ? 1 : 0; app.b = val === 'on' ? 5 : 20; }
+          if (action === 'battery_mode') {
+            if (val === 'no_restrict') { app.aw = 1; app.b = 5; app.br = 0; app.mc = 'noRestrict'; }
+            else if (val === 'battery_saver') { app.aw = 0; app.b = 20; app.br = 0; app.mc = 'miuiAuto'; }
+            else if (val === 'close_10m') { app.aw = 0; app.b = 40; app.br = 0; app.mc = 'restrictBg'; }
+            else if (val === 'restrict') { app.aw = 0; app.b = 45; app.br = 1; app.mc = 'noBg'; }
+          }
           if (action === 'frosty_doze') { app.fd = val === 'on' ? 1 : 0; if (val === 'on') app.fp = 0; }
           if (action === 'frosty_ram') app.fr = val === 'on' ? 1 : 0;
           if (action === 'bg_restrict') app.br = val === 'on' ? 1 : 0;
@@ -2131,8 +2142,9 @@
         runAction('preset', state.selectedPkg, id);
       });
 
-      document.getElementById('tgAndroidDoze').addEventListener('change', function () {
-        if (state.selectedPkg) runAction('android_doze', state.selectedPkg, this.checked ? 'on' : 'off');
+      document.getElementById('batteryModeGrid').addEventListener('click', function (e) {
+        var btn = e.target.closest('.preset-btn');
+        if (btn && state.selectedPkg) runAction('battery_mode', state.selectedPkg, btn.dataset.mode);
       });
       document.getElementById('tgFrostyDoze').addEventListener('change', function () {
         if (state.selectedPkg) runAction('frosty_doze', state.selectedPkg, this.checked ? 'on' : 'off');

@@ -70,6 +70,37 @@ apply_one() {
     pkg="$2"
     val="$3"
     case "$act" in
+        battery_mode)
+            case "$val" in
+                no_restrict)
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
+                    set_hyperos_bg "$pkg" noRestrict
+                    dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1
+                    am set-standby-bucket "$pkg" active >/dev/null 2>&1
+                    ;;
+                battery_saver)
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
+                    set_hyperos_bg "$pkg" miuiAuto
+                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+                    am set-standby-bucket "$pkg" working_set >/dev/null 2>&1
+                    ;;
+                close_10m)
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
+                    set_hyperos_bg "$pkg" restrictBg
+                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+                    am set-standby-bucket "$pkg" rare >/dev/null 2>&1
+                    ;;
+                restrict)
+                    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
+                    set_hyperos_bg "$pkg" noBg
+                    dumpsys deviceidle whitelist "-$pkg" >/dev/null 2>&1
+                    am set-standby-bucket "$pkg" restricted >/dev/null 2>&1
+                    ;;
+                *)
+                    return 4
+                    ;;
+            esac
+            ;;
         android_doze)
             if [ "$val" = "on" ]; then
                 dumpsys deviceidle whitelist "+$pkg" >/dev/null 2>&1
