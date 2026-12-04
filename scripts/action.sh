@@ -250,4 +250,7 @@ if [ -d "$FROSTY_CFG" ]; then
     grep -Fxq "$PKG" "$FROSTY_CFG/doze_patches.txt" 2>/dev/null && FP=1
 fi
 
-printf '{"ok":true,"p":"%s","b":%d,"aw":%d,"fd":%d,"fr":%d,"fp":%d}\n' "$PKG" "$BUCKET" "$AW" "$FD" "$FR" "$FP"
+BR=0
+cmd appops get "$PKG" RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -q "ignore" && BR=1
+
+printf '{"ok":true,"p":"%s","b":%d,"aw":%d,"fd":%d,"fr":%d,"fp":%d,"br":%d}\n' "$PKG" "$BUCKET" "$AW" "$FD" "$FR" "$FP" "$BR"
